@@ -23,7 +23,7 @@
     .badge {
       font-size: 11px; background: #1E293B; color: var(--green);
       padding: 4px 9px; border-radius: 99px; font-weight: 700;
-      max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
     .api-row { display: flex; gap: 8px; }
@@ -47,13 +47,15 @@
     #fileInput { display: none; }
 
     .status {
-      display: none; align-items: center; gap: 10px; padding: 11px 12px;
+      display: none; align-items: flex-start; gap: 10px; padding: 11px 12px;
       border-radius: 10px; background: #132030; border: 1px solid #1E3A5F;
-      color: var(--blue); font-size: 13px; margin-bottom: 12px; line-height: 1.4;
+      color: var(--blue); font-size: 13px; margin-bottom: 12px; line-height: 1.45;
+      word-break: break-word;
     }
     .status.error { background: #2B1418; border-color: #7F1D1D; color: #FCA5A5; }
+    .status.ok { background: #0F2922; border-color: #065F46; color: #6EE7B7; }
     .spinner {
-      flex: 0 0 auto; width: 16px; height: 16px;
+      flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px;
       border: 2px solid rgba(56,189,248,0.25); border-top-color: var(--blue);
       border-radius: 50%; animation: spin 0.8s linear infinite;
     }
@@ -103,7 +105,7 @@
 <body>
   <div class="header">
     <h1>TabLens Studio</h1>
-    <span class="badge" id="modelBadge">Vertex AI</span>
+    <span class="badge" id="modelBadge">Hazır</span>
   </div>
 
   <div class="card">
@@ -175,15 +177,23 @@
     let currentRate = 1.0;
     let lastActiveIdx = -99;
     let lastTrackedTime = -1;
+    let activeRoute = localStorage.getItem('tablens_route') || '';
 
-    function isVertexKey(key) {
-      return (key || '').trim().startsWith('AQ.');
+    function buildEndpoint(route, modelId, key) {
+      const m = encodeURIComponent(modelId);
+      const k = encodeURIComponent(key);
+      if (route === 'vertex-v1') {
+        return `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${k}`;
+      }
+      if (route === 'vertex-v1beta1') {
+        return `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${m}:generateContent?key=${k}`;
+      }
+      return `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${k}`;
     }
 
     function updateBadge() {
-      const key = apiKeyInput.value.trim();
-      const prefix = isVertexKey(key) ? 'Vertex · ' : '';
-      modelBadge.textContent = prefix + modelSelect.value;
+      const tag = activeRoute.startsWith('vertex') ? 'Vertex · ' : (activeRoute ? 'Gemini · ' : '');
+      modelBadge.textContent = tag + modelSelect.value;
     }
 
     modelSelect.onchange = () => {
@@ -191,66 +201,80 @@
       updateBadge();
     };
 
-    apiKeyInput.oninput = updateBadge;
+    function showStatus(msg, type = 'info') {
+      $('statusBox').style.display = 'flex';
+      $('statusBox').className = type === 'error' ? 'status error' : (type === 'ok' ? 'status ok' : 'status');
+      $('spinner').style.display = type === 'info' ? 'block' : 'none';
+      $('statusText').textContent = msg;
+    }
+    function hideStatus() { $('statusBox').style.display = 'none'; }
 
-    // AIza anahtarı için mevcut modelleri listele; AQ. anahtarı için doğrulama yap
-    async function verifyOrSyncKey(key) {
-      if (!key) return false;
-      if (isVertexKey(key)) {
-        const candidates = Array.from(modelSelect.options).map((o) => o.value);
-        const ordered = [modelSelect.value, ...candidates.filter((m) => m !== modelSelect.value)];
+    function translateGoogleError(status, rawMsg) {
+      const msg = (rawMsg || '').toLowerCase();
+      if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
+        return 'API anahtarı geçersiz. Kopyalarken başında/sonunda boşluk kalmadığından emin ol.';
+      }
+      if (msg.includes('has not been used in project') || msg.includes('is disabled')) {
+        return 'Bu AQ. anahtarının bağlı olduğu Google Cloud projesinde Vertex AI API kapalı. Google Cloud Console üzerinden Vertex AI API\'yi etkinleştir veya aistudio.google.com/apikey adresinden ücretsiz AIza anahtarı al.';
+      }
+      if (msg.includes('referrer') || msg.includes('ip address') || status === 403) {
+        return `Yetki hatası (403): ${rawMsg || 'Anahtar kısıtlaması veya faturalandırma/API izni eksik.'}`;
+      }
+      if (status === 429 || msg.includes('quota') || msg.includes('resource_exhausted')) {
+        return 'Kota sınırı aşıldı (429). Biraz bekleyip tekrar dene.';
+      }
+      return `Sunucu Hatası (${status}): ${rawMsg || 'Bilinmeyen hata'}`;
+    }
 
-        for (const m of ordered) {
+    // Çalışan sunucu (Vertex vs AI Studio) ve çalışan modeli otomatik tespit et
+    async function discoverWorkingSetup(key) {
+      const models = [
+        modelSelect.value,
+        ...Array.from(modelSelect.options).map((o) => o.value).filter((m) => m !== modelSelect.value)
+      ];
+      const routes = key.startsWith('AQ.')
+        ? ['vertex-v1', 'vertex-v1beta1', 'studio-v1beta']
+        : ['studio-v1beta', 'vertex-v1', 'vertex-v1beta1'];
+
+      let lastErr = { status: 0, message: '' };
+
+      for (const route of routes) {
+        for (const model of models) {
           try {
-            const url = `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`;
-            const res = await fetch(url, {
+            const res = await fetch(buildEndpoint(route, model, key), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: 'ok' }] }],
+                contents: [{ role: 'user', parts: [{ text: '1' }] }],
                 generationConfig: { maxOutputTokens: 2 }
               })
             });
+
             if (res.ok) {
-              modelSelect.value = m;
-              localStorage.setItem('tablens_model', m);
+              activeRoute = route;
+              modelSelect.value = model;
+              localStorage.setItem('tablens_route', route);
+              localStorage.setItem('tablens_model', model);
               updateBadge();
-              return true;
+              return { ok: true, route, model };
             }
-            if (res.status === 401 || res.status === 403) {
-              const err = await res.json().catch(() => ({}));
-              throw new Error(err.error?.message || 'Vertex AI anahtarı yetkisiz veya Vertex AI API etkin değil.');
+
+            const errData = await res.json().catch(() => ({}));
+            const errMsg = errData.error?.message || '';
+            lastErr = { status: res.status, message: errMsg };
+
+            // Eğer anahtar tamamen geçersizse veya bu sunucuda API kapalıysa diğer route'a geç
+            if (errMsg.toLowerCase().includes('api key not valid') || errMsg.toLowerCase().includes('disabled')) {
+              break;
             }
-          } catch (e) {
-            if (e.message && (e.message.includes('yetkisiz') || e.message.includes('API'))) throw e;
+          } catch (netErr) {
+            lastErr = { status: 0, message: 'Ağ veya CORS engeli: ' + netErr.message };
+            break;
           }
         }
-        return false;
       }
 
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-        if (!res.ok) return false;
-        const data = await res.json();
-        const valid = (data.models || [])
-          .filter((m) =>
-            m.supportedGenerationMethods?.includes('generateContent') &&
-            /^models\/gemini-(2\.5|3|4)/.test(m.name) &&
-            !/(embedding|imagen|veo|tts|aqa|robotics|computer-use|lite)/i.test(m.name)
-          )
-          .map((m) => m.name.replace('models/', ''))
-          .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-
-        if (valid.length) {
-          const prev = localStorage.getItem('tablens_model') || modelSelect.value;
-          modelSelect.innerHTML = valid.map((id) => `<option value="${id}">${id}</option>`).join('');
-          modelSelect.value = valid.includes(prev) ? prev : (valid.find((id) => id.includes('flash')) || valid[0]);
-          localStorage.setItem('tablens_model', modelSelect.value);
-          updateBadge();
-          return true;
-        }
-      } catch (e) {}
-      return false;
+      return { ok: false, error: translateGoogleError(lastErr.status, lastErr.message) };
     }
 
     const savedKey = localStorage.getItem('tablens_api_key');
@@ -263,29 +287,17 @@
 
     $('saveKeyBtn').onclick = async () => {
       const key = apiKeyInput.value.trim();
-      if (!key) return showStatus('Lütfen geçerli bir API anahtarı gir.', true);
+      if (!key) return showStatus('Lütfen API anahtarını yapıştır.', 'error');
       localStorage.setItem('tablens_api_key', key);
-      updateBadge();
-      showStatus(isVertexKey(key) ? 'Vertex AI (AQ.) anahtarı doğrulanıyor...' : 'API anahtarı kontrol ediliyor...', false, false);
-      try {
-        const ok = await verifyOrSyncKey(key);
-        if (ok) {
-          showStatus(`Bağlandı! Aktif model: ${modelSelect.value}`, false, true);
-        } else {
-          showStatus('Anahtar kaydedildi (video yükleyip test edebilirsin).', false, true);
-        }
-      } catch (err) {
-        showStatus(err.message, true);
+      showStatus('Anahtar ve uyumlu model test ediliyor...', 'info');
+
+      const result = await discoverWorkingSetup(key);
+      if (result.ok) {
+        showStatus(`Bağlantı başarılı! (${result.route} · ${result.model})`, 'ok');
+      } else {
+        showStatus(result.error, 'error');
       }
     };
-
-    function showStatus(msg, isError = false, hideSpinner = false) {
-      $('statusBox').style.display = 'flex';
-      $('statusBox').className = isError ? 'status error' : 'status';
-      $('spinner').style.display = hideSpinner || isError ? 'none' : 'block';
-      $('statusText').textContent = msg;
-    }
-    function hideStatus() { $('statusBox').style.display = 'none'; }
 
     function applyPlaybackRate(rate) {
       currentRate = rate;
@@ -294,7 +306,6 @@
       player.mozPreservesPitch = true;
       player.playbackRate = rate;
     }
-
     player.onloadedmetadata = () => applyPlaybackRate(currentRate);
 
     function loadVideoFile(file) {
@@ -316,7 +327,6 @@
       if (e.target.files?.[0]) loadVideoFile(e.target.files[0]);
     };
 
-    // Android "Paylaş -> TabLens" ile gelen videoyu yakala
     (async function checkSharedVideo() {
       if (!location.search.includes('shared=1')) return;
       try {
@@ -369,27 +379,6 @@
       });
     }
 
-    async function uploadToAIStudioFileAPI(file, key) {
-      const url = `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key=${encodeURIComponent(key)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': file.type || 'video/mp4' },
-        body: file
-      });
-      if (!res.ok) throw new Error('Video yüklenemedi (' + res.status + ')');
-      const { file: uploaded } = await res.json();
-
-      showStatus('Video sunucuda işleniyor...');
-      for (let i = 0; i < 30; i++) {
-        const st = await fetch(`https://generativelanguage.googleapis.com/v1beta/${uploaded.name}?key=${encodeURIComponent(key)}`);
-        const data = await st.json();
-        if (data.state === 'ACTIVE') return uploaded.uri;
-        if (data.state === 'FAILED') throw new Error('Video sunucuda işlenemedi.');
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-      throw new Error('Video işleme zaman aşımına uğradı.');
-    }
-
     function extractJson(raw) {
       const cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
       const start = cleaned.indexOf('{');
@@ -398,48 +387,30 @@
       return JSON.parse(cleaned.slice(start, end + 1));
     }
 
-    async function callGenerate(modelId, key, videoPart, prompt, apiVersion = 'v1beta1') {
-      const endpoint = isVertexKey(key)
-        ? `https://aiplatform.googleapis.com/${apiVersion}/publishers/google/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(key)}`
-        : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(key)}`;
-
-      return fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [videoPart, { text: prompt }] }],
-          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-        })
-      });
-    }
-
     analyzeBtn.onclick = async () => {
       const key = apiKeyInput.value.trim();
-      if (!key) return showStatus('Önce API anahtarını gir.', true);
-      if (!currentFile) return showStatus('Önce bir video seç.', true);
+      if (!key) return showStatus('Önce API anahtarını gir.', 'error');
+      if (!currentFile) return showStatus('Önce bir video seç.', 'error');
 
       localStorage.setItem('tablens_api_key', key);
       analyzeBtn.disabled = true;
 
       try {
-        let videoPart;
         const sizeMB = currentFile.size / (1024 * 1024);
-        const vertexMode = isVertexKey(key);
-
-        if (vertexMode && sizeMB > 14) {
-          throw new Error(`Video boyutu (${sizeMB.toFixed(1)} MB) Vertex AI doğrudan yükleme sınırını (14 MB) aşıyor. Videoyu kırpıp tekrar dene.`);
+        if (sizeMB > 15) {
+          throw new Error(`Video boyutu (${sizeMB.toFixed(1)} MB) çok büyük. Lütfen 15 MB altı (kısa/kırpılmış) bir klip yükle.`);
         }
 
-        if (vertexMode || sizeMB <= 12) {
-          showStatus('Video analiz için hazırlanıyor...');
-          let b64 = await fileToBase64(currentFile);
-          videoPart = { inlineData: { mimeType: currentFile.type || 'video/mp4', data: b64 } };
-          b64 = null;
-        } else {
-          showStatus(`Büyük video (${sizeMB.toFixed(1)} MB) yükleniyor...`);
-          const uri = await uploadToAIStudioFileAPI(currentFile, key);
-          videoPart = { fileData: { mimeType: currentFile.type || 'video/mp4', fileUri: uri } };
+        if (!activeRoute) {
+          showStatus('Çalışan API bağlantısı aranıyor...', 'info');
+          const setup = await discoverWorkingSetup(key);
+          if (!setup.ok) throw new Error(setup.error);
         }
+
+        showStatus('Video analiz için hazırlanıyor...', 'info');
+        let b64 = await fileToBase64(currentFile);
+        const videoPart = { inlineData: { mimeType: currentFile.type || 'video/mp4', data: b64 } };
+        b64 = null;
 
         const prompt = `Sen uzman bir gitar transkripsiyon mühendisisin. Bu videoyu hem GÖRSEL (ekrandaki yazılı tab rakamlarını okuyarak) hem de İŞİTSEL (çalınan gitarın zamanlamasını dinleyerek) analiz et.
 KESİN KURALLAR:
@@ -448,31 +419,22 @@ KESİN KURALLAR:
 3. Sadece şu JSON şemasında yanıt ver:
 {"hasGuitarContent":true,"bpm":100,"tuning":"Standard (E A D G B e)","events":[{"timeSec":0.45,"durationSec":0.5,"notes":[{"string":6,"fret":0,"tech":""}]}]}`;
 
-        const allModels = Array.from(modelSelect.options).map((o) => o.value);
-        const tryQueue = [modelSelect.value, ...allModels.filter((m) => m !== modelSelect.value)];
+        showStatus(`${modelSelect.value} tab rakamlarını ve ritmi çıkarıyor...`, 'info');
 
-        let res = null;
-        let usedModel = modelSelect.value;
+        const res = await fetch(buildEndpoint(activeRoute, modelSelect.value, key), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [videoPart, { text: prompt }] }],
+            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+          })
+        });
 
-        for (const candidate of tryQueue) {
-          usedModel = candidate;
-          showStatus(`${candidate} ekrandaki tab rakamlarını ve ritmi çıkarıyor...`);
-          res = await callGenerate(candidate, key, videoPart, prompt, 'v1beta1');
-          if (res.status === 404 && vertexMode) {
-            res = await callGenerate(candidate, key, videoPart, prompt, 'v1');
-          }
-          if (res.status !== 404) break;
-        }
-
-        if (!res || !res.ok) {
-          const errBody = res ? await res.json().catch(() => ({})) : {};
-          throw new Error(errBody.error?.message || `API Hatası (${res?.status || 'Bilinmiyor'})`);
-        }
-
-        if (usedModel !== modelSelect.value) {
-          modelSelect.value = usedModel;
-          localStorage.setItem('tablens_model', usedModel);
-          updateBadge();
+        if (!res.ok) {
+          activeRoute = '';
+          localStorage.removeItem('tablens_route');
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(translateGoogleError(res.status, errBody.error?.message));
         }
 
         const data = await res.json();
@@ -491,7 +453,7 @@ KESİN KURALLAR:
         renderResults();
         hideStatus();
       } catch (err) {
-        showStatus(err.message || 'Analiz başarısız oldu.', true);
+        showStatus(err.message || 'Analiz başarısız oldu.', 'error');
       } finally {
         analyzeBtn.disabled = false;
       }
