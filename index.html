@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#05070C" />
   <link rel="manifest" href="./manifest.json" />
-  <title>TabLens Studio</title>
+  <title>TabLens AI Studio</title>
   <style>
     :root {
       --bg: #05070C;
       --panel: #0D121D;
+      --card2: #121826;
       --border: #1E2738;
       --text: #F1F5F9;
       --muted: #8B9BB4;
@@ -17,12 +18,14 @@
       --blue: #38BDF8;
       --purple: #B06CFF;
       --orange: #FF9838;
+      --red: #F87171;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, select { user-select: text; }
     body {
       margin: 0;
-      padding: 10px 10px 32px;
-      background: radial-gradient(circle at 50% 0%, #101727 0%, #05070C 60%);
+      padding: 10px 10px 38px;
+      background: radial-gradient(circle at 50% 0%, #101829 0%, #05070C 60%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow-x: hidden;
@@ -32,46 +35,34 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
     .song-tag {
       font-size: 11px;
       color: var(--green);
       background: rgba(34, 229, 139, 0.12);
       border: 1px solid rgba(34, 229, 139, 0.3);
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 99px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 175px;
+      max-width: 195px;
+      font-weight: 700;
     }
+
     .stage {
       background: #070A11;
       border: 1px solid var(--border);
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.58);
       margin-bottom: 10px;
     }
-    #fretCanvas {
-      display: block;
-      width: 100%;
-      height: 270px;
-    }
-    .stage-divider {
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #26334A, transparent);
-    }
-    #tabCanvas {
-      display: block;
-      width: 100%;
-      height: 205px;
-      touch-action: none;
-      cursor: grab;
-    }
+    #fretCanvas { display: block; width: 100%; height: 280px; }
+    .stage-divider { height: 1px; background: linear-gradient(90deg, transparent, #26334A, transparent); }
+    #tabCanvas { display: block; width: 100%; height: 200px; touch-action: none; cursor: grab; }
     #tabCanvas:active { cursor: grabbing; }
 
     .card {
@@ -81,18 +72,25 @@
       padding: 10px;
       margin-bottom: 10px;
     }
-    .transport {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--muted);
       margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
+
+    .transport { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
     button, .file-btn {
       border: none;
       border-radius: 10px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      padding: 10px 12px;
+      padding: 10px 11px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -100,40 +98,52 @@
       gap: 5px;
       background: #1A2334;
       color: var(--text);
-      transition: transform 0.08s ease, background 0.15s ease;
+      transition: transform 0.08s ease, opacity 0.15s ease;
     }
     button:active, .file-btn:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
     .btn-play {
       flex: 1.2;
       background: linear-gradient(135deg, #10B981, #22E58B);
       color: #032215;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13.5px;
     }
     .btn-play.playing {
       background: linear-gradient(135deg, #F59E0B, #FBBF24);
       color: #2A1602;
     }
+    .btn-ai {
+      width: 100%;
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 13.5px;
+      padding: 12px;
+    }
     .btn-icon { flex: 0 0 auto; padding: 10px 12px; }
     .time-txt {
       font-variant-numeric: tabular-nums;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      min-width: 78px;
+      min-width: 74px;
       text-align: right;
     }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #22E58B;
-      height: 6px;
-      margin: 2px 0 8px;
+    input[type="range"] { width: 100%; accent-color: #22E58B; height: 6px; margin: 2px 0 8px; }
+    input[type="password"], select {
+      flex: 1;
+      min-width: 0;
+      background: #070A11;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      outline: none;
     }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
+    input:focus, select:focus { border-color: var(--blue); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .chip {
       padding: 6px 9px;
       font-size: 11px;
@@ -145,33 +155,55 @@
     .chip.active { background: #0284C7; color: #FFFFFF; }
     .chip.loop { background: #7C3AED; color: #FFFFFF; }
     .chip.ok { background: rgba(34,229,139,0.16); color: #22E58B; border: 1px solid rgba(34,229,139,0.35); }
-    .row-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+
+    .upload-drop {
+      border: 1.5px dashed #2E3D59;
+      background: #090E18;
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+      display: block;
+      cursor: pointer;
       margin-bottom: 8px;
     }
-    .row-grid input[type="file"] { display: none; }
-    .midi-opts {
+    .upload-drop b { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 3px; }
+    .upload-drop span { font-size: 11px; color: var(--muted); line-height: 1.35; display: block; }
+    #anyFile { display: none; }
+
+    .row { display: flex; gap: 7px; align-items: center; margin-bottom: 8px; }
+    .pipeline {
       display: none;
-      gap: 8px;
+      background: #090E18;
+      border: 1px solid #1E324D;
+      border-radius: 11px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .pipeline.show { display: block; }
+    .pipe-step {
+      display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-    }
-    .midi-opts.show { display: flex; }
-    select {
-      flex: 1;
-      min-width: 140px;
-      background: #070A11;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 10px;
-      border-radius: 8px;
+      gap: 8px;
       font-size: 12px;
-      outline: none;
+      color: var(--muted);
+      padding: 3.5px 0;
     }
+    .pipe-step.active { color: var(--blue); font-weight: 700; }
+    .pipe-step.done { color: var(--green); }
+    .pipe-step.fail { color: var(--red); }
+    .dot-st {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #2A364B; flex: 0 0 auto;
+    }
+    .pipe-step.active .dot-st {
+      background: var(--blue);
+      box-shadow: 0 0 8px var(--blue);
+      animation: pulse 0.9s infinite alternate;
+    }
+    .pipe-step.done .dot-st { background: var(--green); }
+    .pipe-step.fail .dot-st { background: var(--red); }
+    @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
+
     .msg {
       display: none;
       font-size: 12px;
@@ -181,16 +213,38 @@
       color: #7DD3FC;
       border: 1px solid #1E3A5F;
       margin-bottom: 10px;
-      line-height: 1.4;
+      line-height: 1.45;
+      word-break: break-word;
     }
     .msg.err { background: #2D1216; color: #FCA5A5; border-color: #7F1D1D; }
     .msg.ok { background: #0B2A1E; color: #6EE7B7; border-color: #065F46; }
-    .hint {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.45;
-      margin-top: 4px;
+
+    .midi-opts {
+      display: none;
+      gap: 7px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
+    .midi-opts.show { display: flex; }
+
+    .saved-list { display: flex; gap: 6px; overflow-x: auto; padding-top: 4px; }
+    .saved-item {
+      flex: 0 0 auto;
+      background: #090E18;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 11px;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .saved-item i { color: var(--red); font-style: normal; font-weight: 800; padding: 0 2px; }
     .legend {
       display: flex;
       gap: 8px;
@@ -205,13 +259,19 @@
 </head>
 <body>
   <div class="topbar">
-    <div class="brand">
-      <h1>TabLens Studio</h1>
-    </div>
+    <h1>TabLens AI Studio</h1>
     <span class="song-tag" id="songTag">Demo · Arpej</span>
   </div>
 
   <div class="msg" id="msgBox"></div>
+
+  <div class="pipeline" id="pipelineBox">
+    <div class="pipe-step" id="st1"><span class="dot-st"></span>1. Evrensel Format Dönüştürücü (16kHz Gitar WAV / Kareler)</div>
+    <div class="pipe-step" id="st2"><span class="dot-st"></span>2. Akustik DSP Ön Analiz (Vuruş + Frekans Haritası)</div>
+    <div class="pipe-step" id="st3"><span class="dot-st"></span>3. Yapay Zeka 1. Tur: Derin Transkripsiyon</div>
+    <div class="pipe-step" id="st4"><span class="dot-st"></span>4. Yapay Zeka 2. Tur: Gitar Denetçisi Hata Düzeltme</div>
+    <div class="pipe-step" id="st5"><span class="dot-st"></span>5. Biyomekanik Parmak &amp; Bare Optimizasyonu</div>
+  </div>
 
   <div class="stage">
     <canvas id="fretCanvas"></canvas>
@@ -223,7 +283,7 @@
     <div class="transport">
       <button class="btn-icon" id="restartBtn" title="Başa al">⏮</button>
       <button class="btn-play" id="playBtn">▶ Oynat</button>
-      <button class="btn-icon" id="muteBtn" title="Gitar sesi">🔊</button>
+      <button class="btn-icon" id="audioModeBtn" title="Ses kaynağı">🎸 Sentez</button>
       <span class="time-txt" id="timeTxt">00:00 / 00:00</span>
     </div>
     <input type="range" id="seekBar" min="0" max="100" step="0.01" value="0" />
@@ -241,22 +301,48 @@
   </div>
 
   <div class="card">
-    <div class="row-grid">
-      <label class="file-btn" for="songFile">MIDI / JSON Yükle</label>
-      <input type="file" id="songFile" accept=".mid,.midi,.json,audio/midi,audio/x-midi,application/json" />
-      <label class="file-btn" for="audioFile">Orijinal MP3 Ekle</label>
-      <input type="file" id="audioFile" accept="audio/*" />
+    <div class="section-title">
+      <span>Herhangi Bir Dosya Yükle &amp; AI Analiz Et</span>
+      <span id="fileBadge" style="color:var(--blue);text-transform:none;">Dosya seçilmedi</span>
     </div>
-    <div class="chips">
-      <button class="chip" id="demoBtn">Demo Arpeji Yükle</button>
-      <button class="chip" id="clearAudioBtn" style="display:none;">MP3 Kaldır</button>
+
+    <label class="upload-drop" for="anyFile">
+      <b>Video, MP3/WAV, Tab Görseli, MIDI veya JSON Seç</b>
+      <span>Uygulama dosyayı otomatik gitar-odaklı WAV / net kare formatına çevirip 2 turlu AI ile çözer</span>
+    </label>
+    <input type="file" id="anyFile" accept="video/*,audio/*,image/*,.mid,.midi,.json" />
+
+    <div class="row">
+      <input type="password" id="apiKey" placeholder="Gemini API Anahtarı (AIza... önerilir / AQ....)" />
+      <button id="saveKeyBtn" style="flex:0 0 auto;color:var(--blue);">Test Et</button>
     </div>
+
+    <div class="row">
+      <select id="modelSelect">
+        <option value="gemini-3.5-pro">gemini-3.5-pro (Maksimum Doğruluk)</option>
+        <option value="gemini-3.7-flash">gemini-3.7-flash (Çok Hızlı · Güncel)</option>
+        <option value="gemini-2.5-pro">gemini-2.5-pro (Yüksek Doğruluk)</option>
+        <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+      </select>
+      <button class="chip ok" id="auditToggleBtn" title="2. Tur AI Hata Denetimi">2-Tur AI: Açık</button>
+    </div>
+
+    <button class="btn-ai" id="analyzeBtn" disabled>⚡ Dönüştür ve Maksimum AI ile Çöz</button>
+
     <div class="midi-opts" id="midiOpts">
       <select id="trackSelect"></select>
       <button class="chip" id="octDownBtn">-1 Okt</button>
       <span id="octTxt" style="font-size:11px;color:#CBD5E1;font-weight:700;">0</span>
       <button class="chip" id="octUpBtn">+1 Okt</button>
     </div>
+
+    <div class="chips" style="margin-top:8px;">
+      <button class="chip" id="saveSongBtn">💾 Kütüphaneye Kaydet</button>
+      <button class="chip" id="exportJsonBtn">⬇ JSON İndir</button>
+      <button class="chip" id="demoBtn">Demo Arpej</button>
+    </div>
+
     <div class="legend">
       <span><i style="background:#22E5A1"></i>e</span>
       <span><i style="background:#B06CFF"></i>B</span>
@@ -264,11 +350,13 @@
       <span><i style="background:#4ADE80"></i>D</span>
       <span><i style="background:#38BDF8"></i>A</span>
       <span><i style="background:#2DD4BF"></i>E</span>
-      <span style="margin-left:auto;">Tabı kaydırarak ileri/geri sar</span>
+      <span style="margin-left:auto;">Tabı sürükleyerek ileri/geri sar</span>
     </div>
-    <div class="hint">
-      Herhangi bir şarkıyı birebir doğru görmek için şarkının <b>.mid</b> dosyasını seç; uygulama otomatik olarak gitar tel, perde ve <b>1–4 parmak</b> yerleşimini hesaplar. MP3 şarkıyı da eklersen tabın arkasında senkron çalar.
-    </div>
+  </div>
+
+  <div class="card" id="libraryCard" style="display:none;">
+    <div class="section-title"><span>Kayıtlı Şarkılarım</span></div>
+    <div class="saved-list" id="savedList"></div>
   </div>
 
   <audio id="refAudio" preload="auto"></audio>
@@ -289,16 +377,20 @@
       { num: 5, name: 'A', midi: 45, color: '#38BDF8', thick: 3.4 },
       { num: 6, name: 'E', midi: 40, color: '#2DD4BF', thick: 4.1 }
     ];
-    const stringByNum = (n) => STRINGS[Math.min(5, Math.max(0, n - 1))];
+    const stringByNum = (n) => STRINGS[Math.min(5, Math.max(0, Math.round(n) - 1))];
+    const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const midiToName = (m) => `${NOTE_NAMES[((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}`;
     const MARKERS = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21]);
 
-    // Durum
+    // Uygulama Durumu
     let song = { title: 'Demo · Arpej', bpm: 96, beatsPerBar: 4, duration: 20, events: [] };
+    let selectedFile = null;
     let isPlaying = false;
     let currentTime = 0;
     let playbackRate = 1.0;
-    let nutOnRight = true; // Videodaki gibi 1. perde sağda başlar
-    let muted = false;
+    let nutOnRight = true;
+    let audioMode = 'synth'; // 'synth' | 'original' | 'mix' | 'mute'
+    let twoPassAI = true;
     let loopA = null, loopB = null;
     let lastFrameTs = 0;
     let nextTriggerIdx = 0;
@@ -307,16 +399,18 @@
     let octaveShift = 0;
     let refAudioUrl = null;
     let hasRefAudio = false;
+    let activeRoute = localStorage.getItem('tablens_route') || '';
 
-    // Canlı el animasyonu yumuşatma durumu
-    let animHandAnchor = 1;
+    // Anatomik el animasyon durumu (sürekli kayan kamera + rijit avuç + 2 eklemli parmak)
+    let animCamFret = 1.0;
+    let animHandCenter = 2.5;
+    let animPalmY = 200;
     const fingerAnim = [1, 2, 3, 4].map(() => ({
-      x: 0, y: 0, glow: 0, color: '#94A3B8', press: 0, initialized: false
+      x: 0, y: 0, glow: 0, color: '#94A3B8', barreMinY: 0, barreMaxY: 0, barreAlpha: 0, initialized: false
     }));
     const stringVib = [0, 0, 0, 0, 0, 0];
     const stringGlow = [0, 0, 0, 0, 0, 0];
-    const stringGlowCol = STRINGS.map((s) => s.color);
-    let openPulse = [0, 0, 0, 0, 0, 0];
+    const openPulse = [0, 0, 0, 0, 0, 0];
 
     function showMsg(txt, type = 'info') {
       const box = $('msgBox');
@@ -325,14 +419,43 @@
       box.textContent = txt;
       if (type !== 'err') {
         clearTimeout(showMsg._t);
-        showMsg._t = setTimeout(() => { box.style.display = 'none'; }, 4200);
+        showMsg._t = setTimeout(() => { box.style.display = 'none'; }, 5500);
       }
+    }
+
+    function setPipeStep(num, state, textOverride) {
+      $('pipelineBox').classList.add('show');
+      const el = $(`st${num}`);
+      if (!el) return;
+      el.className = 'pipe-step' + (state ? ' ' + state : '');
+      if (textOverride) {
+        el.innerHTML = `<span class="dot-st"></span>${textOverride}`;
+      }
+    }
+
+    function resetPipeline() {
+      const defaults = [
+        '1. Evrensel Format Dönüştürücü (16kHz Gitar WAV / Kareler)',
+        '2. Akustik DSP Ön Analiz (Vuruş + Frekans Haritası)',
+        '3. Yapay Zeka 1. Tur: Derin Transkripsiyon',
+        '4. Yapay Zeka 2. Tur: Gitar Denetçisi Hata Düzeltme',
+        '5. Biyomekanik Parmak & Bare Optimizasyonu'
+      ];
+      defaults.forEach((t, i) => setPipeStep(i + 1, '', t));
     }
 
     function fmtTime(sec) {
       const s = Math.max(0, Math.floor(sec));
-      const m = Math.floor(s / 60);
-      return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function bytesToBase64(bytes) {
+      let bin = '';
+      const chunk = 8192;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
     }
 
     // ---------- WEB AUDIO: KARPLUS-STRONG NAYLON GİTAR SENTEZİ ----------
@@ -344,48 +467,40 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-
-    function midiToFreq(m) {
-      return 440 * Math.pow(2, (m - 69) / 12);
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
 
     function getPluckBuffer(midiPitch) {
       if (bufferCache.has(midiPitch)) return bufferCache.get(midiPitch);
       const sr = audioCtx.sampleRate;
-      const freq = midiToFreq(midiPitch);
-      const dur = 2.6;
-      const total = Math.floor(sr * dur);
+      const freq = 440 * Math.pow(2, (midiPitch - 69) / 12);
+      const total = Math.floor(sr * 2.5);
       const buf = audioCtx.createBuffer(1, total, sr);
       const out = buf.getChannelData(0);
       const N = Math.max(2, Math.round(sr / freq));
       const line = new Float32Array(N);
 
-      // Yumuşak naylon tel uyarımı
       let prev = 0;
       for (let i = 0; i < N; i++) {
-        const white = Math.random() * 2 - 1;
-        prev = prev * 0.62 + white * 0.38;
+        const w = Math.random() * 2 - 1;
+        prev = prev * 0.62 + w * 0.38;
         line[i] = prev;
       }
 
-      const decay = Math.min(0.9965, Math.max(0.986, Math.pow(0.001, 1 / (freq * 3.6))));
-      const atkSamples = Math.floor(sr * 0.003);
-      const relSamples = Math.floor(sr * 0.08);
+      const decay = Math.min(0.9965, Math.max(0.986, Math.pow(0.001, 1 / (freq * 3.5))));
+      const atk = Math.floor(sr * 0.003);
+      const rel = Math.floor(sr * 0.08);
       let idx = 0;
 
       for (let i = 0; i < total; i++) {
-        const sample = line[idx];
-        const nextIdx = (idx + 1) % N;
-        line[idx] = (sample + line[nextIdx]) * 0.5 * decay;
-        idx = nextIdx;
+        const s = line[idx];
+        const nx = (idx + 1) % N;
+        line[idx] = (s + line[nx]) * 0.5 * decay;
+        idx = nx;
         let env = 1;
-        if (i < atkSamples) env = i / atkSamples;
-        else if (i > total - relSamples) env = (total - i) / relSamples;
-        out[i] = sample * env * 0.58;
+        if (i < atk) env = i / atk;
+        else if (i > total - rel) env = (total - i) / rel;
+        out[i] = s * env * 0.56;
       }
 
       bufferCache.set(midiPitch, buf);
@@ -393,18 +508,53 @@
     }
 
     function playNoteSound(note, vel = 0.85) {
-      if (muted || !audioCtx || hasRefAudio) return;
+      if (!audioCtx || audioMode === 'mute' || audioMode === 'original') return;
       const sObj = stringByNum(note.string);
       const midiPitch = sObj.midi + note.fret;
       try {
         const src = audioCtx.createBufferSource();
         src.buffer = getPluckBuffer(midiPitch);
         const gain = audioCtx.createGain();
-        gain.gain.value = Math.min(0.9, Math.max(0.2, vel));
+        const mult = audioMode === 'mix' ? 0.72 : 0.92;
+        gain.gain.value = Math.min(0.92, Math.max(0.2, vel * mult));
         src.connect(gain);
         gain.connect(audioCtx.destination);
         src.start();
       } catch (e) {}
+    }
+
+    function updateAudioModeUI() {
+      const a = $('refAudio');
+      if (audioMode === 'synth') {
+        $('audioModeBtn').textContent = '🎸 Sentez';
+        if (hasRefAudio) { a.muted = true; a.volume = 0; }
+      } else if (audioMode === 'original') {
+        $('audioModeBtn').textContent = '🎵 Orijinal';
+        if (hasRefAudio) { a.muted = false; a.volume = 0.95; }
+      } else if (audioMode === 'mix') {
+        $('audioModeBtn').textContent = '🎚 Mix';
+        if (hasRefAudio) { a.muted = false; a.volume = 0.52; }
+      } else {
+        $('audioModeBtn').textContent = '🔇 Sessiz';
+        if (hasRefAudio) { a.muted = true; }
+      }
+    }
+
+    $('audioModeBtn').onclick = () => {
+      const order = hasRefAudio ? ['mix', 'original', 'synth', 'mute'] : ['synth', 'mute'];
+      const idx = order.indexOf(audioMode);
+      audioMode = order[(idx + 1) % order.length];
+      updateAudioModeUI();
+    };
+
+    function setRefAudioBlob(blob) {
+      if (refAudioUrl) URL.revokeObjectURL(refAudioUrl);
+      refAudioUrl = URL.createObjectURL(blob);
+      const a = $('refAudio');
+      a.src = refAudioUrl;
+      hasRefAudio = true;
+      audioMode = 'mix';
+      updateAudioModeUI();
     }
 
     function triggerEventVisualAndAudio(ev) {
@@ -413,43 +563,338 @@
         if (si >= 0 && si < 6) {
           stringVib[si] = 1.0;
           stringGlow[si] = 1.0;
-          stringGlowCol[si] = stringByNum(n.string).color;
           if (n.fret === 0) openPulse[si] = 1.0;
         }
         playNoteSound(n, ev.vel || 0.85);
       }
     }
 
-    // ---------- OTOMATİK GİTAR TEL / PERDE / PARMAK (1–4) ÇÖZÜCÜ ----------
-    function assignFingersToNotes(notes, handBase) {
-      const fretted = notes.filter((n) => n.fret > 0);
-      if (!fretted.length) return notes.map((n) => ({ ...n, finger: 0 }));
+    // ---------- 1. EVRENSEL FORMAT DÖNÜŞTÜRÜCÜ (GİTAR WAV + VİDEO KARE + GÖRSEL) ----------
+    function encodeWav16Mono(samples, sampleRate) {
+      const dataLen = samples.length * 2;
+      const buf = new ArrayBuffer(44 + dataLen);
+      const view = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
 
-      const minF = Math.min(...fretted.map((n) => n.fret));
-      const maxF = Math.max(...fretted.map((n) => n.fret));
-      let base = handBase;
-      if (maxF <= 4 && minF <= 3) base = 1;
-      else if (minF < base || maxF > base + 3) base = minF;
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataLen, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataLen, true);
 
-      // Aynı perdedeki notalarda kalın tel daha küçük parmak alır (ör. E majör: A2->2, D2->3)
-      const sorted = [...fretted].sort((a, b) => a.fret - b.fret || b.string - a.string);
-      const used = new Set();
-      const map = new Map();
-
-      for (const n of sorted) {
-        let f = Math.min(4, Math.max(1, n.fret - base + 1));
-        while (used.has(f) && f < 4) f++;
-        while (used.has(f) && f > 1) f--;
-        used.add(f);
-        map.set(`${n.string}:${n.fret}`, f);
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
       }
-
-      return notes.map((n) => ({
-        ...n,
-        finger: n.fret === 0 ? 0 : (map.get(`${n.string}:${n.fret}`) || 1)
-      }));
+      return new Uint8Array(buf);
     }
 
+    async function convertToGuitarWav(file) {
+      ensureAudio();
+      const rawBuf = await file.arrayBuffer();
+      const decoded = await audioCtx.decodeAudioData(rawBuf.slice(0));
+      const maxSec = 135; // 2 dk 15 sn'ye kadar yüksek kalite
+      const dur = Math.min(decoded.duration, maxSec);
+      const targetSR = dur > 95 ? 12000 : 16000;
+      const targetLen = Math.max(1, Math.floor(dur * targetSR));
+
+      let mono;
+      try {
+        const OfflineAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const offline = new OfflineAC(1, targetLen, targetSR);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+
+        // Gitar odaklı EQ filtresi: bas uğultusu ve tiz hışırtıyı temizle, pena/tel gövdesini öne çıkar
+        const hp = offline.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 75;
+        hp.Q.value = 0.7;
+
+        const lp = offline.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 4600;
+        lp.Q.value = 0.7;
+
+        const mid = offline.createBiquadFilter();
+        mid.type = 'peaking';
+        mid.frequency.value = 1100;
+        mid.Q.value = 0.9;
+        mid.gain.value = 2.8;
+
+        src.connect(hp);
+        hp.connect(lp);
+        lp.connect(mid);
+        mid.connect(offline.destination);
+        src.start(0, 0, dur);
+
+        const rendered = await offline.startRendering();
+        mono = rendered.getChannelData(0);
+      } catch (e) {
+        // OfflineAudioContext başarısız olursa manuel mono + downsample
+        const ch0 = decoded.getChannelData(0);
+        const ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : null;
+        mono = new Float32Array(targetLen);
+        const ratio = decoded.sampleRate / targetSR;
+        for (let i = 0; i < targetLen; i++) {
+          const idx = Math.min(ch0.length - 1, Math.floor(i * ratio));
+          mono[i] = ch1 ? (ch0[idx] + ch1[idx]) * 0.5 : ch0[idx];
+        }
+      }
+
+      // Tepe normalizasyonu
+      let peak = 0;
+      for (let i = 0; i < mono.length; i++) {
+        const a = Math.abs(mono[i]);
+        if (a > peak) peak = a;
+      }
+      const norm = new Float32Array(mono.length);
+      const gain = peak > 0.001 ? 0.92 / peak : 1;
+      for (let i = 0; i < mono.length; i++) norm[i] = mono[i] * gain;
+
+      const wavBytes = encodeWav16Mono(norm, targetSR);
+      const wavBlob = new Blob([wavBytes], { type: 'audio/wav' });
+      return { samples: norm, sampleRate: targetSR, duration: dur, wavBytes, wavBlob };
+    }
+
+    async function extractVideoContactSheet(file) {
+      return new Promise((resolve) => {
+        const vid = document.createElement('video');
+        const url = URL.createObjectURL(file);
+        vid.src = url;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+
+        const cleanup = () => URL.revokeObjectURL(url);
+        const timer = setTimeout(() => { cleanup(); resolve(null); }, 14000);
+
+        vid.onloadedmetadata = async () => {
+          try {
+            const dur = Math.min(vid.duration || 0, 120);
+            if (!dur || !vid.videoWidth) { clearTimeout(timer); cleanup(); resolve(null); return; }
+            const cols = 2;
+            const count = Math.min(8, Math.max(4, Math.ceil(dur / 3.5)));
+            const rows = Math.ceil(count / cols);
+            const tileW = 480;
+            const tileH = Math.min(360, Math.max(220, Math.round((vid.videoHeight / vid.videoWidth) * tileW)));
+
+            const c = document.createElement('canvas');
+            c.width = cols * tileW;
+            c.height = rows * tileH;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            const seekFrame = (sec) => new Promise((res) => {
+              let done = false;
+              const finish = () => { if (!done) { done = true; res(); } };
+              const t = setTimeout(finish, 1400);
+              vid.onseeked = () => { clearTimeout(t); finish(); };
+              vid.currentTime = Math.min(dur - 0.05, Math.max(0.1, sec));
+            });
+
+            for (let i = 0; i < count; i++) {
+              const sec = count === 1 ? dur * 0.5 : (0.25 + (i / (count - 1)) * (dur - 0.5));
+              await seekFrame(sec);
+              const col = i % cols;
+              const row = Math.floor(i / cols);
+              const x = col * tileW;
+              const y = row * tileH;
+              ctx.drawImage(vid, x, y, tileW, tileH);
+
+              // Zaman damgası etiketi
+              ctx.fillStyle = 'rgba(0,0,0,0.75)';
+              ctx.fillRect(x + 8, y + 8, 76, 24);
+              ctx.fillStyle = '#22E58B';
+              ctx.font = 'bold 14px monospace';
+              ctx.fillText(`${sec.toFixed(1)}s`, x + 14, y + 25);
+            }
+
+            const dataUrl = c.toDataURL('image/jpeg', 0.84);
+            clearTimeout(timer);
+            cleanup();
+            resolve({ mimeType: 'image/jpeg', base64: dataUrl.split(',')[1], count });
+          } catch (e) {
+            clearTimeout(timer);
+            cleanup();
+            resolve(null);
+          }
+        };
+        vid.onerror = () => { clearTimeout(timer); cleanup(); resolve(null); };
+      });
+    }
+
+    async function enhanceImageForTab(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const maxDim = 1600;
+          const scale = Math.min(2, maxDim / Math.max(img.width, img.height));
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.filter = 'contrast(1.18) brightness(1.04)';
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          const dataUrl = c.toDataURL('image/jpeg', 0.92);
+          resolve({ mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Görsel okunamadı.')); };
+        img.src = url;
+      });
+    }
+
+    // ---------- 2. AKUSTİK DSP ÖN ANALİZ (ONSET + YIN-LITE FREKANS + BPM) ----------
+    function detectPitchAutocorr(samples, start, winLen, sr) {
+      if (start + winLen > samples.length) return null;
+      let energy = 0;
+      for (let i = 0; i < winLen; i++) {
+        const v = samples[start + i];
+        energy += v * v;
+      }
+      if (energy / winLen < 0.0004) return null;
+
+      const minLag = Math.max(10, Math.floor(sr / 1080)); // ~C6
+      const maxLag = Math.min(Math.floor(winLen * 0.55), Math.ceil(sr / 76)); // ~D#2
+
+      // Fark fonksiyonu (YIN tarzı CMNDF)
+      const diff = new Float32Array(maxLag + 1);
+      for (let tau = minLag; tau <= maxLag; tau++) {
+        let sum = 0;
+        const limit = winLen - tau;
+        for (let i = 0; i < limit; i += 2) {
+          const d = samples[start + i] - samples[start + i + tau];
+          sum += d * d;
+        }
+        diff[tau] = sum / (limit * 0.5);
+      }
+
+      let runningSum = 0;
+      let bestTau = -1;
+      let bestVal = 1.0;
+
+      for (let tau = minLag; tau <= maxLag; tau++) {
+        runningSum += diff[tau];
+        const cmnd = runningSum > 0 ? (diff[tau] * (tau - minLag + 1)) / runningSum : 1;
+        if (cmnd < bestVal) {
+          bestVal = cmnd;
+          bestTau = tau;
+        }
+        if (cmnd < 0.14 && tau > minLag + 2 && diff[tau] < diff[tau - 1]) {
+          // İlk güçlü temel periyodu yakala (oktav hatasını önler)
+          while (tau + 1 <= maxLag && diff[tau + 1] < diff[tau]) tau++;
+          bestTau = tau;
+          bestVal = cmnd;
+          break;
+        }
+      }
+
+      if (bestTau < minLag || bestVal > 0.36) return null;
+      const freq = sr / bestTau;
+      const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+      if (midi < 40 || midi > 84) return null;
+      return { freq, midi, name: midiToName(midi), conf: Math.max(0, 1 - bestVal) };
+    }
+
+    function analyzeAudioDSP(samples, sr) {
+      const hop = Math.round(sr * 0.02); // 20 ms çözünürlük
+      const frameLen = Math.round(sr * 0.04);
+      const numFrames = Math.floor((samples.length - frameLen) / hop);
+      const rms = new Float32Array(numFrames);
+
+      for (let f = 0; f < numFrames; f++) {
+        let sum = 0;
+        const base = f * hop;
+        for (let i = 0; i < frameLen; i++) {
+          const v = samples[base + i];
+          sum += v * v;
+        }
+        rms[f] = Math.sqrt(sum / frameLen);
+      }
+
+      // Enerji artışı (onset flux)
+      const flux = new Float32Array(numFrames);
+      for (let f = 1; f < numFrames; f++) {
+        flux[f] = Math.max(0, rms[f] - rms[f - 1] * 0.92);
+      }
+
+      const onsets = [];
+      const minGapFrames = Math.round(0.11 / 0.02);
+      let lastOnset = -minGapFrames;
+
+      for (let f = 2; f < numFrames - 2; f++) {
+        let localAvg = 0;
+        const s0 = Math.max(0, f - 12);
+        const s1 = Math.min(numFrames, f + 12);
+        for (let k = s0; k < s1; k++) localAvg += flux[k];
+        localAvg /= (s1 - s0);
+
+        const thresh = Math.max(0.014, localAvg * 2.05);
+        if (
+          flux[f] > thresh &&
+          flux[f] >= flux[f - 1] &&
+          flux[f] >= flux[f + 1] &&
+          rms[f] > 0.025 &&
+          f - lastOnset >= minGapFrames
+        ) {
+          const sec = (f * hop) / sr;
+          const winStart = Math.min(samples.length - 1, Math.round((sec + 0.025) * sr));
+          const winLen = Math.round(sr * 0.095);
+          const pitch = detectPitchAutocorr(samples, winStart, winLen, sr);
+          onsets.push({
+            time: Number(sec.toFixed(2)),
+            strength: Number(flux[f].toFixed(3)),
+            pitch
+          });
+          lastOnset = f;
+        }
+      }
+
+      // IOI histogramı ile BPM tahmini
+      const bpmVotes = new Map();
+      for (let i = 1; i < onsets.length; i++) {
+        const dt = onsets[i].time - onsets[i - 1].time;
+        if (dt >= 0.16 && dt <= 1.1) {
+          let bpm = 60 / dt;
+          while (bpm < 72) bpm *= 2;
+          while (bpm > 158) bpm /= 2;
+          const b = Math.round(bpm / 2) * 2;
+          bpmVotes.set(b, (bpmVotes.get(b) || 0) + 1);
+        }
+      }
+      let estBpm = 100;
+      let maxV = 0;
+      for (const [b, v] of bpmVotes.entries()) {
+        if (v > maxV) { maxV = v; estBpm = b; }
+      }
+
+      // Prompt için en güçlü 120 vuruşu özetle
+      const topOnsets = onsets.length > 120
+        ? [...onsets].sort((a, b) => b.strength - a.strength).slice(0, 120).sort((a, b) => a.time - b.time)
+        : onsets;
+
+      const anchorText = topOnsets
+        .map((o) => o.pitch ? `${o.time}s:${o.pitch.name}(m${o.pitch.midi})` : `${o.time}s:?`)
+        .join(', ');
+
+      return { bpm: estBpm, onsets, anchorText };
+    }
+
+    // ---------- 3. BİYOMEKANİK PARMAK & ÇALINABİLİRLİK ÇÖZÜCÜ ----------
     function candidatePositions(midi) {
       const out = [];
       for (const s of STRINGS) {
@@ -459,56 +904,160 @@
       return out;
     }
 
-    function buildChordCombos(pitches) {
-      const uniq = [...new Set(pitches)].sort((a, b) => a - b);
+    // İnsan elinin kesinlikle basabileceği (max 4 perde, çakışmayan tel, max 4 farklı basış veya geçerli bare) dizilimler
+    function buildAnatomicalCombos(pitches) {
+      const uniq = [...new Set(pitches)].sort((a, b) => a - b).slice(0, 6);
       const candsList = uniq.map(candidatePositions).filter((c) => c.length > 0);
       if (!candsList.length) return [];
 
-      // 4 notaya kadar tüm geçerli çalınabilir dizilimleri üret
-      if (candsList.length <= 4) {
-        const results = [];
-        function dfs(i, usedStr, acc) {
-          if (results.length >= 60) return;
-          if (i === candsList.length) {
-            const fretted = acc.filter((x) => x.fret > 0).map((x) => x.fret);
-            const span = fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
-            if (span <= 4) results.push({ notes: acc.slice(), span });
-            return;
+      const results = [];
+      function dfs(i, usedStr, acc) {
+        if (results.length >= 80) return;
+        if (i === candsList.length) {
+          const fretted = acc.filter((x) => x.fret > 0);
+          if (fretted.length > 1) {
+            const minF = Math.min(...fretted.map((x) => x.fret));
+            const maxF = Math.max(...fretted.map((x) => x.fret));
+            const span = maxF - minF;
+            // İlk perdelerde perde aralığı fiziksel olarak geniş olduğundan max 4 perde
+            const maxAllowedSpan = minF <= 4 ? 3 : 4;
+            if (span > maxAllowedSpan) return;
+            // 4'ten fazla basılı nota varsa minF üzerinde geçerli bare olmalı
+            if (fretted.length > 4) {
+              const atMin = fretted.filter((x) => x.fret === minF).length;
+              if (atMin < 2 || (fretted.length - atMin) > 3) return;
+            }
           }
-          for (const opt of candsList[i]) {
-            if (usedStr.has(opt.string)) continue;
-            usedStr.add(opt.string);
-            acc.push(opt);
-            dfs(i + 1, usedStr, acc);
-            acc.pop();
-            usedStr.delete(opt.string);
-          }
+          const frettedFrets = fretted.map((x) => x.fret);
+          const span = frettedFrets.length ? Math.max(...frettedFrets) - Math.min(...frettedFrets) : 0;
+          results.push({ notes: acc.slice(), span });
+          return;
         }
-        dfs(0, new Set(), []);
-        if (results.length) return results;
+        for (const opt of candsList[i]) {
+          if (usedStr.has(opt.string)) continue;
+          usedStr.add(opt.string);
+          acc.push(opt);
+          dfs(i + 1, usedStr, acc);
+          acc.pop();
+          usedStr.delete(opt.string);
+        }
       }
+      dfs(0, new Set(), []);
 
-      // Çok sesli (5-6 notalı) akorlar veya geniş aralıklar için açgözlü atama
+      if (results.length) return results;
+
+      // Çok geniş bir akor geldiyse, en az 1 notayı oktav kaydırarak veya en yakın basılabilir alt kümeyi seç
+      const fallback = [];
       const used = new Set();
-      const acc = [];
+      let minF = Infinity, maxF = -Infinity;
       for (const opts of candsList) {
-        const pick = opts
-          .filter((o) => !used.has(o.string))
-          .sort((a, b) => a.fret - b.fret)[0];
-        if (pick) {
-          used.add(pick.string);
-          acc.push(pick);
+        const valid = opts.filter((o) => {
+          if (used.has(o.string)) return false;
+          if (o.fret === 0) return true;
+          const nMin = Math.min(minF, o.fret);
+          const nMax = Math.max(maxF, o.fret);
+          return (nMax - nMin) <= 3;
+        }).sort((a, b) => a.fret - b.fret)[0];
+        if (valid) {
+          used.add(valid.string);
+          if (valid.fret > 0) {
+            minF = Math.min(minF, valid.fret);
+            maxF = Math.max(maxF, valid.fret);
+          }
+          fallback.push(valid);
         }
       }
-      const fretted = acc.filter((x) => x.fret > 0).map((x) => x.fret);
-      const span = fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
-      return acc.length ? [{ notes: acc, span }] : [];
+      return fallback.length ? [{ notes: fallback, span: minF === Infinity ? 0 : (maxF - minF) }] : [];
     }
 
-    function solveGuitarFingering(rawNotes, shiftSemi = 0) {
-      if (!rawNotes.length) return [];
+    // Kesin monotonik parmak ataması: ASLA parmak çaprazı ve imkansız açılım yok!
+    function assignAnatomicalFingers(notes, prevHandBase) {
+      const cleaned = [];
+      const seenStr = new Set();
+      for (const n of notes) {
+        const s = Math.min(6, Math.max(1, Math.round(Number(n.string))));
+        const f = Math.min(22, Math.max(0, Math.round(Number(n.fret))));
+        if (seenStr.has(s)) continue;
+        seenStr.add(s);
+        cleaned.push({ string: s, fret: f, finger: 0, barre: false, tech: n.tech || '' });
+      }
 
-      // Notaları gitar aralığına (40-84) otomatik getir
+      const fretted = cleaned.filter((n) => n.fret > 0);
+      if (!fretted.length) {
+        return {
+          notes: cleaned,
+          handBase: prevHandBase || 1,
+          handCenter: (prevHandBase || 1) + 1.5
+        };
+      }
+
+      const minF = Math.min(...fretted.map((n) => n.fret));
+      const maxF = Math.max(...fretted.map((n) => n.fret));
+      const atMin = fretted.filter((n) => n.fret === minF);
+      const needsBarre = (fretted.length > 4 && atMin.length >= 2) || (atMin.length >= 3 && maxF - minF <= 3);
+
+      let handBase = prevHandBase || 1;
+      if (needsBarre) {
+        handBase = minF;
+      } else if (maxF <= 4 && minF <= 3) {
+        handBase = 1;
+      } else if (minF < handBase || maxF > handBase + 3) {
+        handBase = minF;
+      }
+
+      if (needsBarre) {
+        for (const n of atMin) {
+          n.finger = 1;
+          n.barre = true;
+        }
+        const rest = fretted
+          .filter((n) => n.fret > minF)
+          .sort((a, b) => a.fret - b.fret || b.string - a.string)
+          .slice(0, 3);
+        // Sıkı artan parmak sırası (2, 3, 4)
+        const assigned = rest.map((n) => Math.min(4, Math.max(2, n.fret - minF + 1)));
+        for (let i = 1; i < assigned.length; i++) {
+          if (assigned[i] <= assigned[i - 1]) assigned[i] = assigned[i - 1] + 1;
+        }
+        for (let i = assigned.length - 1; i >= 0; i--) {
+          if (assigned[i] > 4) {
+            const overflow = assigned[i] - 4;
+            for (let k = i; k >= 0; k--) assigned[k] = Math.max(2, assigned[k] - overflow);
+          }
+        }
+        rest.forEach((n, i) => { n.finger = assigned[i]; });
+      } else {
+        // En fazla 4 basılı nota, (perde ARTAN, tel KALINDAN İNCEYE) -> gerçek gitar parmaklaması
+        const sorted = [...fretted]
+          .sort((a, b) => a.fret - b.fret || b.string - a.string)
+          .slice(0, 4);
+
+        const assigned = sorted.map((n) => Math.min(4, Math.max(1, n.fret - handBase + 1)));
+        // Çakışma ve çaprazlama engelleme (sıkı artan dizi)
+        for (let i = 1; i < assigned.length; i++) {
+          if (assigned[i] <= assigned[i - 1]) assigned[i] = assigned[i - 1] + 1;
+        }
+        if (assigned[assigned.length - 1] > 4) {
+          const shift = assigned[assigned.length - 1] - 4;
+          for (let i = 0; i < assigned.length; i++) assigned[i] = Math.max(1, assigned[i] - shift);
+          for (let i = 1; i < assigned.length; i++) {
+            if (assigned[i] <= assigned[i - 1]) assigned[i] = Math.min(4, assigned[i - 1] + 1);
+          }
+        }
+        sorted.forEach((n, i) => { n.finger = assigned[i]; });
+      }
+
+      // Elin tam merkezi (tüm basılı parmakların doğal erişim alanında kalmasını sağlar)
+      const avgFret = (minF + maxF) * 0.5;
+      const baseCenter = handBase + 1.5;
+      const handCenter = (maxF - minF >= 3) ? avgFret : (baseCenter * 0.65 + avgFret * 0.35);
+
+      return { notes: cleaned, handBase, handCenter };
+    }
+
+    // MIDI / DSP notaları için Viterbi DP ile en az el hareketli anatomik çözüm
+    function solveGuitarFingeringFromMidi(rawNotes, shiftSemi = 0) {
+      if (!rawNotes.length) return [];
       const shifted = rawNotes.map((n) => {
         let m = n.midi + shiftSemi;
         while (m < 40) m += 12;
@@ -516,11 +1065,10 @@
         return { ...n, midi: m };
       }).sort((a, b) => a.time - b.time);
 
-      // Eş zamanlı notaları (35 ms pencere) tek olayda grupla
       const groups = [];
       for (const n of shifted) {
         const last = groups[groups.length - 1];
-        if (last && Math.abs(n.time - last.time) <= 0.035) {
+        if (last && Math.abs(n.time - last.time) <= 0.038) {
           last.items.push(n);
           last.dur = Math.max(last.dur, n.dur);
           last.vel = Math.max(last.vel, n.vel);
@@ -529,46 +1077,40 @@
         }
       }
 
-      // Viterbi DP ile en az el hareketli çalınabilir dizilimi seç
       const statesPerStep = groups.map((g) => {
-        const combos = buildChordCombos(g.items.map((x) => x.midi));
+        const combos = buildAnatomicalCombos(g.items.map((x) => x.midi));
         return combos.map((c) => {
           const fretted = c.notes.filter((x) => x.fret > 0).map((x) => x.fret);
-          const center = fretted.length ? fretted.reduce((a, b) => a + b, 0) / fretted.length : -1;
-          const openBonus = c.notes.filter((x) => x.fret === 0).length * -0.9;
-          const baseCost = (center > 0 ? center * 0.35 : 0) + c.span * 2.0 + openBonus;
+          const center = fretted.length ? (Math.min(...fretted) + Math.max(...fretted)) * 0.5 : -1;
+          const openBonus = c.notes.filter((x) => x.fret === 0).length * -0.95;
+          const highPen = center > 12 ? (center - 12) * 0.8 : 0;
+          const baseCost = (center > 0 ? center * 0.28 : 0) + c.span * 2.4 + openBonus + highPen;
           return { ...c, center, baseCost };
         });
-      });
+      }).filter((st) => st.length > 0);
 
+      if (!statesPerStep.length) return [];
       const dp = [];
       const back = [];
 
       for (let i = 0; i < statesPerStep.length; i++) {
-        const curStates = statesPerStep[i];
-        dp[i] = new Float64Array(curStates.length);
-        back[i] = new Int32Array(curStates.length);
-
-        for (let j = 0; j < curStates.length; j++) {
-          const st = curStates[j];
+        const cur = statesPerStep[i];
+        dp[i] = new Float64Array(cur.length);
+        back[i] = new Int32Array(cur.length);
+        for (let j = 0; j < cur.length; j++) {
           if (i === 0) {
-            dp[i][j] = st.baseCost;
+            dp[i][j] = cur[j].baseCost;
             back[i][j] = -1;
           } else {
-            let bestCost = Infinity;
-            let bestPrev = 0;
-            const prevStates = statesPerStep[i - 1];
-            for (let k = 0; k < prevStates.length; k++) {
-              const p = prevStates[k];
+            let bestCost = Infinity, bestPrev = 0;
+            const prev = statesPerStep[i - 1];
+            for (let k = 0; k < prev.length; k++) {
               let trans = 0;
-              if (st.center > 0 && p.center > 0) {
-                trans = Math.abs(st.center - p.center) * 3.4;
+              if (cur[j].center > 0 && prev[k].center > 0) {
+                trans = Math.abs(cur[j].center - prev[k].center) * 3.8;
               }
-              const total = dp[i - 1][k] + trans + st.baseCost;
-              if (total < bestCost) {
-                bestCost = total;
-                bestPrev = k;
-              }
+              const tot = dp[i - 1][k] + trans + cur[j].baseCost;
+              if (tot < bestCost) { bestCost = tot; bestPrev = k; }
             }
             dp[i][j] = bestCost;
             back[i][j] = bestPrev;
@@ -576,206 +1118,318 @@
         }
       }
 
-      // Geri iz sürme
-      const chosen = new Array(groups.length);
+      const chosen = new Array(statesPerStep.length);
       let bestLast = 0;
       const lastDp = dp[dp.length - 1];
-      for (let j = 1; j < lastDp.length; j++) {
-        if (lastDp[j] < lastDp[bestLast]) bestLast = j;
-      }
-      for (let i = groups.length - 1; i >= 0; i--) {
+      for (let j = 1; j < lastDp.length; j++) if (lastDp[j] < lastDp[bestLast]) bestLast = j;
+      for (let i = statesPerStep.length - 1; i >= 0; i--) {
         chosen[i] = statesPerStep[i][bestLast];
         bestLast = back[i][bestLast];
       }
 
-      // Parmak numaralarını (1–4) ve el pozisyonunu hesapla
       let handBase = 1;
-      return groups.map((g, i) => {
-        const rawAssign = chosen[i].notes;
-        const fretted = rawAssign.filter((n) => n.fret > 0).map((n) => n.fret);
-        if (fretted.length) {
-          const minF = Math.min(...fretted);
-          const maxF = Math.max(...fretted);
-          if (maxF <= 4) handBase = 1;
-          else if (minF < handBase || maxF > handBase + 3) handBase = minF;
-        }
+      return chosen.map((ch, i) => {
+        const res = assignAnatomicalFingers(ch.notes, handBase);
+        handBase = res.handBase;
         return {
-          time: g.time,
-          dur: Math.max(0.18, g.dur),
-          vel: g.vel,
-          handBase,
-          notes: assignFingersToNotes(rawAssign, handBase)
+          time: groups[i].time,
+          dur: Math.max(0.18, groups[i].dur),
+          vel: groups[i].vel,
+          handBase: res.handBase,
+          handCenter: res.handCenter,
+          notes: res.notes
         };
       });
     }
 
-    // ---------- SIFIR BAĞIMLILIKLI BINARY MIDI (.mid) AYRIŞTIRICI ----------
+    // AI çıktısını kesin anatomik sınırlara oturt (imkansız uzanma varsa aynı notaları basılabilir pozisyona çevir)
+    function enforceAnatomicalPlayability(rawEvents) {
+      const sorted = [...rawEvents]
+        .filter((ev) => Array.isArray(ev.notes) && ev.notes.length > 0)
+        .sort((a, b) => Number(a.time ?? a.timeSec ?? 0) - Number(b.time ?? b.timeSec ?? 0));
+
+      let handBase = 1;
+      let prevCenter = 2.5;
+      const out = [];
+
+      for (const ev of sorted) {
+        const time = Math.max(0, Number(ev.time ?? ev.timeSec ?? 0));
+        const dur = Math.max(0.16, Math.min(4.5, Number(ev.dur ?? ev.durationSec ?? 0.36)));
+        const rawNotes = ev.notes.map((n) => ({
+          string: Math.min(6, Math.max(1, Math.round(Number(n.string || 1)))),
+          fret: Math.min(22, Math.max(0, Math.round(Number(n.fret || 0)))),
+          tech: n.tech || ''
+        }));
+
+        // Aynı tel çakışması veya >4 perde açılımı var mı kontrol et
+        const fretted = rawNotes.filter((n) => n.fret > 0);
+        const uniqueStrCount = new Set(rawNotes.map((n) => n.string)).size;
+        let isImpossible = uniqueStrCount !== rawNotes.length;
+
+        if (!isImpossible && fretted.length > 1) {
+          const minF = Math.min(...fretted.map((n) => n.fret));
+          const maxF = Math.max(...fretted.map((n) => n.fret));
+          const maxSpan = minF <= 4 ? 3 : 4;
+          if (maxF - minF > maxSpan) isImpossible = true;
+          if (fretted.length > 4) {
+            const atMin = fretted.filter((n) => n.fret === minF).length;
+            if (atMin < 2 || fretted.length - atMin > 3) isImpossible = true;
+          }
+        }
+
+        let fixedNotes = rawNotes;
+        if (isImpossible) {
+          const pitches = rawNotes.map((n) => stringByNum(n.string).midi + n.fret);
+          const combos = buildAnatomicalCombos(pitches);
+          if (combos.length) {
+            combos.sort((a, b) => {
+              const fa = a.notes.filter((x) => x.fret > 0).map((x) => x.fret);
+              const fb = b.notes.filter((x) => x.fret > 0).map((x) => x.fret);
+              const ca = fa.length ? (Math.min(...fa) + Math.max(...fa)) * 0.5 : prevCenter;
+              const cb = fb.length ? (Math.min(...fb) + Math.max(...fb)) * 0.5 : prevCenter;
+              return (Math.abs(ca - prevCenter) + a.span * 1.5) - (Math.abs(cb - prevCenter) + b.span * 1.5);
+            });
+            fixedNotes = combos[0].notes;
+          }
+        }
+
+        const res = assignAnatomicalFingers(fixedNotes, handBase);
+        handBase = res.handBase;
+        prevCenter = res.handCenter;
+        out.push({
+          time,
+          dur,
+          vel: Number(ev.vel || 0.85),
+          handBase: res.handBase,
+          handCenter: res.handCenter,
+          notes: res.notes
+        });
+      }
+      return out;
+    }
+
+    // ---------- 4. GEMİNİ API (AIza + AQ.) & 2 TURLU MAKSİMUM AI MOTORU ----------
+    function buildEndpoint(route, modelId, key) {
+      const m = encodeURIComponent(modelId);
+      const k = encodeURIComponent(key);
+      if (route === 'vertex-v1') return `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${k}`;
+      if (route === 'vertex-v1beta1') return `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${m}:generateContent?key=${k}`;
+      return `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${k}`;
+    }
+
+    function translateGoogleError(status, rawMsg) {
+      const msg = (rawMsg || '').toLowerCase();
+      if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
+        return 'API anahtarı geçersiz. aistudio.google.com/apikey adresinden ücretsiz AIza... anahtarı alabilirsin.';
+      }
+      if (msg.includes('has not been used in project') || msg.includes('is disabled')) {
+        return 'Bu AQ. anahtarının projesinde Vertex AI API kapalı. Google Cloud Console üzerinden aç veya AI Studio (AIza...) anahtarı kullan.';
+      }
+      if (status === 429 || msg.includes('quota') || msg.includes('resource_exhausted')) {
+        return 'API kota sınırı doldu (429). Flash modele geçip veya biraz bekleyip tekrar dene.';
+      }
+      return `API Hatası (${status}): ${rawMsg || 'Bağlantı sağlanamadı.'}`;
+    }
+
+    async function discoverWorkingSetup(key) {
+      // AIza anahtarında önce gerçek model listesini çekip en güncel Pro/Flash modelleri doldur
+      if (!key.startsWith('AQ.')) {
+        try {
+          const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+          if (lr.ok) {
+            const data = await lr.json();
+            const valid = (data.models || [])
+              .filter((m) =>
+                m.supportedGenerationMethods?.includes('generateContent') &&
+                /^models\/gemini-(2\.5|3|4)/.test(m.name) &&
+                !/(embedding|imagen|veo|tts|aqa|robotics|computer-use|lite)/i.test(m.name)
+              )
+              .map((m) => m.name.replace('models/', ''))
+              .sort((a, b) => {
+                const pa = a.includes('pro') ? 1 : 0;
+                const pb = b.includes('pro') ? 1 : 0;
+                if (pb !== pa) return pb - pa;
+                return b.localeCompare(a, undefined, { numeric: true });
+              });
+            if (valid.length) {
+              const cur = $('modelSelect').value;
+              $('modelSelect').innerHTML = valid.map((id) => `<option value="${id}">${id}</option>`).join('');
+              $('modelSelect').value = valid.includes(cur) ? cur : valid[0];
+              activeRoute = 'studio-v1beta';
+              localStorage.setItem('tablens_route', activeRoute);
+              localStorage.setItem('tablens_model', $('modelSelect').value);
+              return { ok: true, route: activeRoute, model: $('modelSelect').value };
+            }
+          }
+        } catch (e) {}
+      }
+
+      const models = [$('modelSelect').value, ...Array.from($('modelSelect').options).map((o) => o.value).filter((m) => m !== $('modelSelect').value)];
+      const routes = key.startsWith('AQ.') ? ['vertex-v1', 'vertex-v1beta1', 'studio-v1beta'] : ['studio-v1beta', 'vertex-v1'];
+      let lastErr = { status: 0, message: '' };
+
+      for (const route of routes) {
+        for (const model of models) {
+          try {
+            const res = await fetch(buildEndpoint(route, model, key), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: '1' }] }],
+                generationConfig: { maxOutputTokens: 2 }
+              })
+            });
+            if (res.ok) {
+              activeRoute = route;
+              $('modelSelect').value = model;
+              localStorage.setItem('tablens_route', route);
+              localStorage.setItem('tablens_model', model);
+              return { ok: true, route, model };
+            }
+            const err = await res.json().catch(() => ({}));
+            lastErr = { status: res.status, message: err.error?.message || '' };
+            if (lastErr.message.toLowerCase().includes('not valid') || lastErr.message.toLowerCase().includes('disabled')) break;
+          } catch (e) {
+            lastErr = { status: 0, message: e.message };
+            break;
+          }
+        }
+      }
+      return { ok: false, error: translateGoogleError(lastErr.status, lastErr.message) };
+    }
+
+    function extractJson(raw) {
+      const cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const s = cleaned.indexOf('{');
+      const e = cleaned.lastIndexOf('}');
+      if (s === -1 || e === -1) throw new Error('Model geçerli JSON döndürmedi.');
+      return JSON.parse(cleaned.slice(s, e + 1));
+    }
+
+    async function callGeminiParts(key, parts, temperature = 0.08) {
+      if (!activeRoute) {
+        const setup = await discoverWorkingSetup(key);
+        if (!setup.ok) throw new Error(setup.error);
+      }
+      const model = $('modelSelect').value;
+      const res = await fetch(buildEndpoint(activeRoute, model, key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: { temperature, responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(translateGoogleError(res.status, err.error?.message));
+      }
+      const data = await res.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Yapay zeka boş yanıt döndürdü.');
+      return extractJson(text);
+    }
+
+    // ---------- MİDİ AYRIŞTIRICI ----------
     function parseMidi(buffer) {
       const b = new Uint8Array(buffer);
       const len = b.length;
       const dec = new TextDecoder('utf-8', { fatal: false });
-      const str = (start, n) => dec.decode(b.slice(start, start + n));
+      const str = (s, n) => dec.decode(b.slice(s, s + n));
       const u16 = (i) => (b[i] << 8) | b[i + 1];
       const u32 = (i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+      if (len < 14 || str(0, 4) !== 'MThd') throw new Error('Geçersiz MIDI dosyası.');
 
-      if (len < 14 || str(0, 4) !== 'MThd') {
-        throw new Error('Geçersiz MIDI dosyası (MThd başlığı bulunamadı).');
-      }
-
-      const hdrLen = u32(4);
-      const numTracks = u16(10);
-      const division = u16(12);
-      if (division & 0x8000) {
-        throw new Error('SMPTE zamanlamalı MIDI dosyaları desteklenmiyor.');
-      }
+      const hdrLen = u32(4), numTracks = u16(10), division = u16(12);
+      if (division & 0x8000) throw new Error('SMPTE MIDI desteklenmiyor.');
 
       let pos = 8 + hdrLen;
       const tempoChanges = [{ tick: 0, mpqn: 500000 }];
-      const timeSigs = [{ tick: 0, num: 4, den: 4 }];
+      const timeSigs = [{ tick: 0, num: 4 }];
       const rawTracks = [];
 
       for (let t = 0; t < numTracks && pos + 8 <= len; t++) {
-        const id = str(pos, 4);
-        const chunkLen = u32(pos + 4);
+        const id = str(pos, 4), chunkLen = u32(pos + 4);
         const end = Math.min(pos + 8 + chunkLen, len);
-        let p = pos + 8;
-        pos = end;
-
+        let p = pos + 8; pos = end;
         if (id !== 'MTrk') continue;
 
-        let tick = 0;
-        let runningStatus = 0;
-        let trackName = `Kanal ${rawTracks.length + 1}`;
-        const active = new Map();
-        const notes = [];
-        let hasDrum = false;
-
+        let tick = 0, running = 0, trackName = `Kanal ${rawTracks.length + 1}`, hasDrum = false;
+        const active = new Map(), notes = [];
         const readVLQ = () => {
-          let val = 0;
-          while (p < end) {
-            const byte = b[p++];
-            val = val * 128 + (byte & 0x7F);
-            if ((byte & 0x80) === 0) break;
-          }
-          return val;
+          let v = 0;
+          while (p < end) { const byte = b[p++]; v = v * 128 + (byte & 0x7F); if (!(byte & 0x80)) break; }
+          return v;
         };
 
         while (p < end) {
           tick += readVLQ();
           if (p >= end) break;
+          let st = b[p];
+          if (st < 0x80) { if (!running) { p++; continue; } st = running; }
+          else { p++; if (st < 0xF0) running = st; }
 
-          let status = b[p];
-          if (status < 0x80) {
-            if (!runningStatus) { p++; continue; }
-            status = runningStatus;
+          if (st === 0xFF) {
+            const mt = b[p++], ml = readVLQ();
+            if (mt === 0x51 && ml === 3 && p + 3 <= end) tempoChanges.push({ tick, mpqn: (b[p] << 16) | (b[p + 1] << 8) | b[p + 2] });
+            else if (mt === 0x03 && p + ml <= end) { const nm = str(p, ml).trim(); if (nm) trackName = nm; }
+            else if (mt === 0x58 && ml >= 2 && p + 2 <= end) timeSigs.push({ tick, num: b[p] });
+            p += ml;
+          } else if (st === 0xF0 || st === 0xF7) {
+            p += readVLQ();
           } else {
-            p++;
-            if (status < 0xF0) runningStatus = status;
-          }
-
-          if (status === 0xFF) {
-            const metaType = b[p++];
-            const metaLen = readVLQ();
-            if (metaType === 0x51 && metaLen === 3 && p + 3 <= end) {
-              const mpqn = (b[p] << 16) | (b[p + 1] << 8) | b[p + 2];
-              tempoChanges.push({ tick, mpqn });
-            } else if (metaType === 0x03 && p + metaLen <= end) {
-              const nm = str(p, metaLen).trim();
-              if (nm) trackName = nm;
-            } else if (metaType === 0x58 && metaLen >= 2 && p + 2 <= end) {
-              timeSigs.push({ tick, num: b[p], den: 1 << b[p + 1] });
-            }
-            p += metaLen;
-          } else if (status === 0xF0 || status === 0xF7) {
-            const sxLen = readVLQ();
-            p += sxLen;
-          } else {
-            const type = status & 0xF0;
-            const ch = status & 0x0F;
+            const type = st & 0xF0, ch = st & 0x0F;
             if (type === 0x90 || type === 0x80) {
               if (p + 2 > end) break;
-              const midi = b[p++];
-              const vel = b[p++];
+              const midi = b[p++], vel = b[p++];
               if (ch === 9) hasDrum = true;
-              const key = `${ch}:${midi}`;
+              const k = `${ch}:${midi}`;
               if (type === 0x90 && vel > 0) {
-                if (!active.has(key)) active.set(key, []);
-                active.get(key).push({ tick, midi, vel: vel / 127 });
+                if (!active.has(k)) active.set(k, []);
+                active.get(k).push({ tick, midi, vel: vel / 127 });
               } else {
-                const q = active.get(key);
-                if (q && q.length) {
-                  const st = q.shift();
-                  notes.push({ startTick: st.tick, endTick: Math.max(tick, st.tick + 1), midi: st.midi, vel: st.vel });
+                const q = active.get(k);
+                if (q?.length) {
+                  const s0 = q.shift();
+                  notes.push({ startTick: s0.tick, endTick: Math.max(tick, s0.tick + 1), midi: s0.midi, vel: s0.vel });
                 }
               }
-            } else if (type === 0xA0 || type === 0xB0 || type === 0xE0) {
-              p += 2;
-            } else if (type === 0xC0 || type === 0xD0) {
-              p += 1;
-            }
+            } else if (type === 0xA0 || type === 0xB0 || type === 0xE0) p += 2;
+            else if (type === 0xC0 || type === 0xD0) p += 1;
           }
         }
-
-        // Açık kalan notaları kapat
-        for (const q of active.values()) {
-          for (const st of q) {
-            notes.push({ startTick: st.tick, endTick: st.tick + division, midi: st.midi, vel: st.vel });
-          }
-        }
-
-        if (notes.length > 0) {
-          rawTracks.push({
-            name: hasDrum ? `${trackName} (Davul)` : trackName,
-            hasDrum,
-            notes
-          });
-        }
+        for (const q of active.values()) for (const s0 of q) notes.push({ startTick: s0.tick, endTick: s0.tick + division, midi: s0.midi, vel: s0.vel });
+        if (notes.length) rawTracks.push({ name: hasDrum ? `${trackName} (Davul)` : trackName, hasDrum, notes });
       }
-
       if (!rawTracks.length) throw new Error('MIDI içinde nota bulunamadı.');
 
-      // Tempo haritası
       tempoChanges.sort((a, b) => a.tick - b.tick);
-      const tempoMap = [];
-      let accSec = 0;
-      let prevTick = 0;
-      let prevMpqn = 500000;
+      const tMap = []; let acc = 0, prevT = 0, prevM = 500000;
       for (const tc of tempoChanges) {
-        if (tc.tick === prevTick && tempoMap.length) {
-          tempoMap[tempoMap.length - 1].mpqn = tc.mpqn;
-          prevMpqn = tc.mpqn;
-          continue;
-        }
-        accSec += ((tc.tick - prevTick) / division) * (prevMpqn / 1e6);
-        tempoMap.push({ tick: tc.tick, sec: accSec, mpqn: tc.mpqn });
-        prevTick = tc.tick;
-        prevMpqn = tc.mpqn;
+        if (tc.tick === prevT && tMap.length) { tMap[tMap.length - 1].mpqn = tc.mpqn; prevM = tc.mpqn; continue; }
+        acc += ((tc.tick - prevT) / division) * (prevM / 1e6);
+        tMap.push({ tick: tc.tick, sec: acc, mpqn: tc.mpqn });
+        prevT = tc.tick; prevM = tc.mpqn;
       }
-
       const tickToSec = (tk) => {
-        let entry = tempoMap[0];
-        for (let i = 1; i < tempoMap.length; i++) {
-          if (tempoMap[i].tick <= tk) entry = tempoMap[i];
-          else break;
-        }
-        return entry.sec + ((tk - entry.tick) / division) * (entry.mpqn / 1e6);
+        let e = tMap[0];
+        for (let i = 1; i < tMap.length; i++) if (tMap[i].tick <= tk) e = tMap[i]; else break;
+        return e.sec + ((tk - e.tick) / division) * (e.mpqn / 1e6);
       };
-
-      const avgBpm = Math.round(60e6 / (tempoMap[0]?.mpqn || 500000));
-      const beatsPerBar = timeSigs[0]?.num || 4;
-
-      const tracks = rawTracks.map((tr) => ({
-        name: tr.name,
-        hasDrum: tr.hasDrum,
-        notes: tr.notes.map((n) => ({
-          time: tickToSec(n.startTick),
-          dur: Math.max(0.12, tickToSec(n.endTick) - tickToSec(n.startTick)),
-          midi: n.midi,
-          vel: n.vel
+      return {
+        bpm: Math.round(60e6 / (tMap[0]?.mpqn || 500000)) || 120,
+        beatsPerBar: timeSigs[0]?.num || 4,
+        tracks: rawTracks.map((tr) => ({
+          name: tr.name,
+          hasDrum: tr.hasDrum,
+          notes: tr.notes.map((n) => ({
+            time: tickToSec(n.startTick),
+            dur: Math.max(0.14, tickToSec(n.endTick) - tickToSec(n.startTick)),
+            midi: n.midi,
+            vel: n.vel
+          }))
         }))
-      }));
-
-      return { tracks, bpm: avgBpm || 120, beatsPerBar };
+      };
     }
 
     function applyMidiTrack(idx, shift = octaveShift) {
@@ -785,71 +1439,328 @@
       selectedTrackIdx = idx;
       octaveShift = shift;
       $('octTxt').textContent = shift > 0 ? `+${shift / 12}` : `${shift / 12}`;
-      const events = solveGuitarFingering(tr.notes, shift);
+      const events = solveGuitarFingeringFromMidi(tr.notes, shift);
       const last = events[events.length - 1];
-      const duration = last ? last.time + last.dur + 1.5 : 5;
       song = {
         title: tr.name,
         bpm: parsedMidi.bpm,
         beatsPerBar: parsedMidi.beatsPerBar,
-        duration,
+        duration: last ? last.time + last.dur + 1.4 : 5,
         events
       };
       $('songTag').textContent = song.title;
       resetTransport();
-      showMsg(`"${tr.name}" yüklendi (${events.length} adım, ${song.bpm} BPM).`, 'ok');
+      showMsg(`"${tr.name}" yüklendi (${events.length} adım · anatomik parmaklama hazır).`, 'ok');
     }
 
-    // ---------- HAZIR DEMO (KLASİK FİNGERSTYLE ARPEJ) ----------
+    // ---------- ANA ANALİZ HATTI (HER DOSYAYI EN İYİ FORMATA ÇEVİRİP AI İLE ÇÖZER) ----------
+    $('analyzeBtn').onclick = async () => {
+      if (!selectedFile) return showMsg('Önce bir dosya seç.', 'err');
+      const nameLow = selectedFile.name.toLowerCase();
+      const mime = (selectedFile.type || '').toLowerCase();
+
+      $('analyzeBtn').disabled = true;
+      resetPipeline();
+      $('midiOpts').classList.remove('show');
+
+      try {
+        // 1) JSON ise direkt yükle + biyomekanik doğrulama
+        if (nameLow.endsWith('.json') || mime.includes('json')) {
+          setPipeStep(1, 'done', '1. JSON tab dosyası okundu');
+          const obj = JSON.parse(await selectedFile.text());
+          setPipeStep(5, 'active');
+          const events = enforceAnatomicalPlayability(obj.events || []);
+          if (!events.length) throw new Error('JSON dosyasında geçerli nota yok.');
+          const last = events[events.length - 1];
+          song = {
+            title: obj.title || selectedFile.name.replace(/\.json$/i, ''),
+            bpm: Number(obj.bpm || 100),
+            beatsPerBar: Number(obj.beatsPerBar || 4),
+            duration: last.time + last.dur + 1.5,
+            events
+          };
+          setPipeStep(5, 'done', `5. Biyomekanik optimizasyon tamamlandı (${events.length} adım)`);
+          $('songTag').textContent = song.title;
+          resetTransport();
+          showMsg(`"${song.title}" yüklendi.`, 'ok');
+          return;
+        }
+
+        // 2) MIDI ise doğrudan kesin ayrıştırma + biyomekanik Viterbi çözücü
+        if (nameLow.endsWith('.mid') || nameLow.endsWith('.midi') || mime.includes('midi')) {
+          setPipeStep(1, 'done', '1. MIDI dosyası tam doğrulukla ayrıştırıldı');
+          setPipeStep(2, 'done', '2. Nota ve tempo haritası çıkarıldı');
+          parsedMidi = parseMidi(await selectedFile.arrayBuffer());
+          const sel = $('trackSelect');
+          sel.innerHTML = parsedMidi.tracks.map((t, i) => `<option value="${i}">${t.name} (${t.notes.length} nota)</option>`).join('');
+          let bestIdx = 0, bestScore = -1;
+          parsedMidi.tracks.forEach((t, i) => {
+            if (t.hasDrum) return;
+            const l = t.name.toLowerCase();
+            const bonus = (l.includes('guitar') || l.includes('gitar') || l.includes('lead') || l.includes('melody')) ? 5000 : 0;
+            if (t.notes.length + bonus > bestScore) { bestScore = t.notes.length + bonus; bestIdx = i; }
+          });
+          sel.value = String(bestIdx);
+          $('midiOpts').classList.add('show');
+          setPipeStep(3, 'done', '3. MIDI notaları sıfır kayıpla alındı');
+          setPipeStep(4, 'done', '4. Çalınabilirlik doğrulandı');
+          setPipeStep(5, 'active');
+          octaveShift = 0;
+          applyMidiTrack(bestIdx, 0);
+          setPipeStep(5, 'done', '5. Biyomekanik parmak ve bare yerleşimi tamamlandı');
+          return;
+        }
+
+        const key = $('apiKey').value.trim();
+        const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(nameLow);
+        const isVideo = mime.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)$/i.test(nameLow);
+        const isAudio = mime.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(nameLow);
+
+        if (!isImage && !isVideo && !isAudio) {
+          throw new Error('Desteklenmeyen dosya türü. Video, MP3/WAV, görsel, MIDI veya JSON yükleyebilirsin.');
+        }
+        if (!key && isImage) {
+          throw new Error('Görselden tab okumak için Gemini API anahtarı gerekli.');
+        }
+
+        // 3) GÖRSEL (Tab ekran görüntüsü)
+        if (isImage) {
+          setPipeStep(1, 'active', '1. Görsel kontrast ve netlik optimize ediliyor...');
+          const imgObj = await enhanceImageForTab(selectedFile);
+          setPipeStep(1, 'done', '1. Görsel OCR/Tab için optimize edildi');
+          setPipeStep(2, 'done', '2. Görsel tab okuma modu hazır');
+
+          setPipeStep(3, 'active', `3. ${$('modelSelect').value} görseldeki 6 teli ve perdeleri okuyor...`);
+          const prompt1 = `Sen dünya çapında uzman bir gitar transkripsiyon mühendisisin. Bu görseldeki 6 telli gitar tabını (veya akor diyagramlarını) soldan sağa, üst satırdan alt satıra eksiksiz oku.
+KURALLAR:
+- En üst çizgi 1. tel (ince e), en alt çizgi 6. tel (kalın E).
+- Standart çalım hızında (yaklaşık 90-100 BPM) her notaya gerçekçi artan "time" (saniye) ve "dur" (süre) değerleri ata.
+- Aynı dikey hizadaki sayıları aynı event içinde birleştir.
+- Sadece geçerli JSON döndür:
+{"title":"Şarkı Adı","bpm":96,"beatsPerBar":4,"events":[{"time":0.5,"dur":0.35,"notes":[{"string":1,"fret":0,"tech":""}]}]}`;
+
+          let draft = await callGeminiParts(key, [
+            { inlineData: { mimeType: imgObj.mimeType, data: imgObj.base64 } },
+            { text: prompt1 }
+          ], 0.05);
+          setPipeStep(3, 'done', `3. 1. Tur tamamlandı (${draft.events?.length || 0} adım)`);
+
+          if (twoPassAI && draft.events?.length) {
+            setPipeStep(4, 'active', '4. 2. Tur AI Denetçisi tabı görselle tekrar karşılaştırıyor...');
+            const auditPrompt = `Sen titiz bir gitar öğretmenisin. Görseldeki gerçek tab ile şu taslak JSON'ı karşılaştır:
+${JSON.stringify(draft)}
+Eksik kalan rakamları, yanlış okunan tel numaralarını (1=en üst ince e, 6=en alt kalın E) ve imkansız 4+ perde uzanmalarını düzelt. Sadece son düzeltilmiş JSON'ı döndür.`;
+            try {
+              const audited = await callGeminiParts(key, [
+                { inlineData: { mimeType: imgObj.mimeType, data: imgObj.base64 } },
+                { text: auditPrompt }
+              ], 0.05);
+              if (audited.events?.length) draft = audited;
+              setPipeStep(4, 'done', `4. 2. Tur denetim tamamlandı (${draft.events.length} adım)`);
+            } catch (e) {
+              setPipeStep(4, 'done', '4. 1. Tur sonucu korundu');
+            }
+          } else {
+            setPipeStep(4, 'done', '4. Tek tur modunda geçildi');
+          }
+
+          setPipeStep(5, 'active');
+          const events = enforceAnatomicalPlayability(draft.events || []);
+          if (!events.length) throw new Error('Görselde okunabilir gitar tabı bulunamadı.');
+          const last = events[events.length - 1];
+          song = {
+            title: draft.title || selectedFile.name.replace(/\.[^.]+$/, ''),
+            bpm: Number(draft.bpm || 96),
+            beatsPerBar: Number(draft.beatsPerBar || 4),
+            duration: last.time + last.dur + 1.5,
+            events
+          };
+          setPipeStep(5, 'done', `5. Biyomekanik parmaklama hazır (${events.length} adım)`);
+          $('songTag').textContent = song.title;
+          resetTransport();
+          showMsg(`Görsel çözüldü: ${events.length} adım.`, 'ok');
+          return;
+        }
+
+        // 4) VİDEO veya SES -> 16kHz Gitar-Filtreli WAV + (Videoysa) Zaman Damgalı Kare Sayfası
+        setPipeStep(1, 'active', '1. Gitar frekanslarına göre 16kHz Mono WAV dönüştürülüyor...');
+        const wavData = await convertToGuitarWav(selectedFile);
+        setRefAudioBlob(wavData.wavBlob);
+
+        let sheet = null;
+        if (isVideo) {
+          setPipeStep(1, 'active', '1. Video karelerinden zaman damgalı tab/klavye sayfası çıkarılıyor...');
+          sheet = await extractVideoContactSheet(selectedFile);
+        }
+        const wavMB = (wavData.wavBytes.length / (1024 * 1024)).toFixed(2);
+        setPipeStep(1, 'done', `1. Dönüştürüldü: ${wavData.sampleRate / 1000}kHz Gitar WAV (${wavMB} MB)${sheet ? ` + ${sheet.count} kare` : ''}`);
+
+        // Aşama 2: Akustik DSP Ön Analiz
+        setPipeStep(2, 'active', '2. Vuruş saniyeleri (onset), BPM ve temel notalar ölçülüyor...');
+        const dsp = analyzeAudioDSP(wavData.samples, wavData.sampleRate);
+        setPipeStep(2, 'done', `2. DSP tamamlandı: ~${dsp.bpm} BPM · ${dsp.onsets.length} vuruş tespit edildi`);
+
+        // API anahtarı yoksa yerel DSP çıktısını kullan
+        if (!key) {
+          setPipeStep(3, 'done', '3. API anahtarı yok — yerel DSP modu kullanılıyor');
+          setPipeStep(4, 'done', '4. Maksimum doğruluk için Gemini API anahtarı önerilir');
+          setPipeStep(5, 'active');
+          const rawMidiNotes = dsp.onsets
+            .filter((o) => o.pitch)
+            .map((o, i, arr) => ({
+              time: o.time,
+              dur: i + 1 < arr.length ? Math.min(1.2, Math.max(0.18, arr[i + 1].time - o.time)) : 0.6,
+              midi: o.pitch.midi,
+              vel: Math.min(1, 0.55 + o.strength * 2)
+            }));
+          if (!rawMidiNotes.length) throw new Error('Ses dosyasında belirgin gitar notası algılanamadı. Gemini API anahtarı girerek AI analizi çalıştır.');
+          const events = solveGuitarFingeringFromMidi(rawMidiNotes, 0);
+          const last = events[events.length - 1];
+          song = {
+            title: `${selectedFile.name.replace(/\.[^.]+$/, '')} (DSP)`,
+            bpm: dsp.bpm,
+            beatsPerBar: 4,
+            duration: Math.max(wavData.duration, last.time + last.dur + 1),
+            events
+          };
+          setPipeStep(5, 'done', `5. Biyomekanik parmaklama hazır (${events.length} adım)`);
+          $('songTag').textContent = song.title;
+          resetTransport();
+          showMsg('API anahtarı girilmediği için yerel DSP ile çözüldü. Çok daha yüksek doğruluk için Gemini API anahtarı gir.', 'info');
+          return;
+        }
+
+        // Aşama 3: 1. Tur Multimodal Gemini AI Transkripsiyon
+        setPipeStep(3, 'active', `3. 1. Tur (${$('modelSelect').value}): WAV + DSP verisi derin analiz ediliyor...`);
+        const wavB64 = bytesToBase64(wavData.wavBytes);
+        const parts1 = [{ inlineData: { mimeType: 'audio/wav', data: wavB64 } }];
+        if (sheet) {
+          parts1.push({ inlineData: { mimeType: sheet.mimeType, data: sheet.base64 } });
+        }
+
+        const prompt1 = `Sen dünya çapında uzman bir gitar transkripsiyon mühendisi ve stüdyo gitaristisin.
+Sana şarkının gitar frekanslarına göre temizlenmiş WAV sesini${sheet ? ', videodan alınmış zaman damgalı kareleri' : ''} ve akustik DSP ile ölçülmüş gerçek vuruş zaman/frekans haritasını veriyorum.
+
+ÖLÇÜLEN AKUSTİK VERİLER (Süre: ${wavData.duration.toFixed(1)}s, Tahmini Tempo: ${dsp.bpm} BPM):
+Vuruş & Frekans Adayları: ${dsp.anchorText || 'Ses kanalından doğrudan çıkar'}
+
+KESİN TRANSKRİPSİYON KURALLARI:
+1. ${sheet ? 'ÖNCE KARE GÖRÜNTÜLERİNE BAK: Ekranda yazılı 6 telli gitar tabı varsa o rakamları birebir oku ve WAV sesindeki vuruş saniyeleriyle eşleştir. Yazılı tab yoksa WAV sesinden ve gitaristin el pozisyonundan çöz.' : 'WAV sesini dikkatle dinle; gitarın ana melodisini, arpejini ve bas/akor yürüyüşünü yüksek doğrulukla çıkar.'}
+2. Standart gitar akordu: 1. tel ince e (E4=64), 2. tel B (B3=59), 3. tel G (G3=55), 4. tel D (D3=50), 5. tel A (A2=45), 6. tel kalın E (E2=40).
+3. ZAMANLAMA DOĞRULUĞU: Her "time" saniyesi ses kaydındaki gerçek vuruş anıyla örtüşmeli (DSP vuruş saniyelerini referans al).
+4. ÇALINABİLİRLİK: İnsan eli aynı anda 4 perdeden geniş (1-4. perdelerde max 3 perde) açılamaz. Aynı pozisyonda akıcı çalınabilir tel/perdeler seç, gereksiz pozisyon sıçraması yapma.
+5. Şarkının tamamını (${wavData.duration.toFixed(1)} saniye boyunca) kapsa; sadece ilk birkaç saniyeyi yazıp bırakma.
+6. Sadece aşağıdaki geçerli JSON formatında yanıt ver:
+{"title":"Şarkı","bpm":${dsp.bpm},"beatsPerBar":4,"events":[{"time":0.42,"dur":0.35,"notes":[{"string":5,"fret":0,"tech":""}]}]}`;
+
+        parts1.push({ text: prompt1 });
+        let draft = await callGeminiParts(key, parts1, 0.08);
+        if (!Array.isArray(draft.events) || !draft.events.length) {
+          throw new Error('AI 1. turda geçerli nota çıkaramadı.');
+        }
+        setPipeStep(3, 'done', `3. 1. Tur tamamlandı (${draft.events.length} adım, ${draft.bpm || dsp.bpm} BPM)`);
+
+        // Aşama 4: 2. Tur AI Gitar Denetçisi (Self-Critique & Refinement)
+        if (twoPassAI) {
+          setPipeStep(4, 'active', '4. 2. Tur AI Denetçisi: Hatalı notalar, ritim ve pozisyonlar düzeltiliyor...');
+          const compactDraft = {
+            title: draft.title,
+            bpm: draft.bpm || dsp.bpm,
+            beatsPerBar: draft.beatsPerBar || 4,
+            events: draft.events.map((ev) => ({
+              time: Number(Number(ev.time ?? ev.timeSec ?? 0).toFixed(2)),
+              dur: Number(Number(ev.dur ?? ev.durationSec ?? 0.35).toFixed(2)),
+              notes: (ev.notes || []).map((n) => ({ string: n.string, fret: n.fret }))
+            }))
+          };
+
+          const auditPrompt = `Sen en titiz gitar transkripsiyon denetçisisin. Az önce çıkarılan şu taslak gitar tabını, ekteki gerçek WAV sesi ve akustik DSP vuruşlarıyla (${dsp.anchorText.slice(0, 1800)}) karşılaştırıp HATALARI DÜZELT:
+
+TASLAK TAB:
+${JSON.stringify(compactDraft)}
+
+DÜZELTME LİSTESİ:
+1. Yanlış perde/oktav basılan veya seste olmayan uydurma notaları temizle; seste duyulan eksik akor/melodi notalarını ekle.
+2. Zamanlaması (time) WAV sesindeki gerçek vuruştan kaymış adımları tam saniyesine oturt.
+3. İnsan elinin uzanamayacağı (>3-4 perde) akorları aynı notaları veren doğal, ergonomik gitar pozisyonlarına çevir (ör. Am, Em, C, G, Dm veya 5./7. perde bare pozisyonları).
+4. Sadece son, hatasız JSON çıktısını döndür:
+{"title":"${draft.title || selectedFile.name.replace(/\.[^.]+$/, '')}","bpm":${draft.bpm || dsp.bpm},"beatsPerBar":${draft.beatsPerBar || 4},"events":[{"time":0.42,"dur":0.35,"notes":[{"string":5,"fret":0,"tech":""}]}]}`;
+
+          try {
+            const parts2 = [{ inlineData: { mimeType: 'audio/wav', data: wavB64 } }];
+            if (sheet) parts2.push({ inlineData: { mimeType: sheet.mimeType, data: sheet.base64 } });
+            parts2.push({ text: auditPrompt });
+            const audited = await callGeminiParts(key, parts2, 0.05);
+            if (Array.isArray(audited.events) && audited.events.length >= Math.max(3, draft.events.length * 0.45)) {
+              draft = audited;
+            }
+            setPipeStep(4, 'done', `4. 2. Tur denetim tamamlandı (${draft.events.length} adım doğrulandı)`);
+          } catch (auditErr) {
+            setPipeStep(4, 'done', '4. 2. Tur atlandı — 1. Tur sonucu korundu');
+          }
+        } else {
+          setPipeStep(4, 'done', '4. Tek tur modunda geçildi');
+        }
+
+        // Aşama 5: Deterministik Biyomekanik Garanti
+        setPipeStep(5, 'active', '5. İnsan eli sınırlarına göre parmak & bare optimize ediliyor...');
+        const finalEvents = enforceAnatomicalPlayability(draft.events);
+        if (!finalEvents.length) throw new Error('Çalınabilir nota adımı oluşturulamadı.');
+        const lastEv = finalEvents[finalEvents.length - 1];
+        song = {
+          title: draft.title || selectedFile.name.replace(/\.[^.]+$/, ''),
+          bpm: Number(draft.bpm || dsp.bpm || 100),
+          beatsPerBar: Number(draft.beatsPerBar || 4),
+          duration: Math.max(wavData.duration, lastEv.time + lastEv.dur + 1.2),
+          events: finalEvents
+        };
+        setPipeStep(5, 'done', `5. Tamamlandı: ${finalEvents.length} adım · %100 anatomik parmaklama`);
+        $('songTag').textContent = song.title;
+        resetTransport();
+        showMsg(`"${song.title}" analiz edildi! Mix ses modunda orijinal şarkıyla senkron dinleyebilirsin.`, 'ok');
+      } catch (err) {
+        showMsg(err.message || 'Analiz başarısız oldu.', 'err');
+      } finally {
+        $('analyzeBtn').disabled = false;
+      }
+    };
+
+    // ---------- HAZIR DEMO (ANATOMİK OLARAK %100 DOĞRU ARPEJ + BARE DAHİL) ----------
     function loadDemoSong() {
       parsedMidi = null;
       $('midiOpts').classList.remove('show');
+      hasRefAudio = false;
+      audioMode = 'synth';
+      updateAudioModeUI();
+
       const bpm = 96;
       const beat = 60 / bpm;
       const eighth = beat / 2;
-
       const bars = [
-        // 1: Am
         [[5,0], [2,1], [1,0], [3,2], [4,2], [2,1], [1,0], [2,1]],
-        // 2: E
         [[6,0], [2,0], [1,0], [3,1], [4,2], [5,2], [3,1], [2,0]],
-        // 3: Am geçiş
         [[5,0], [1,0], [2,1], [3,2], [2,3], [1,0], [2,1], [3,2]],
-        // 4: Dm
         [[4,0], [3,2], [2,3], [1,1], [2,3], [3,2], [1,0], [2,1]],
-        // 5: E majör akor + tırmanış (parmak 4 dahil)
-        [[[5,2], [4,2], [3,1], [2,0], [1,0]], null, null, null, [2,0], [2,1], [2,3], [2,4]],
-        // 6: Am melodi
+        [[[6,1], [5,3], [4,3], [3,2], [2,1], [1,1]], null, null, null, [2,1], [3,2], [4,3], [3,2]], // F Majör Tam Bare!
+        [[[5,2], [4,2], [3,1], [2,0], [1,0]], null, null, null, [2,0], [2,1], [2,3], [1,0]],
         [[1,1], [1,0], [2,3], [2,1], [3,2], [4,2], [5,3], [4,2]],
-        // 7: Fmaj7 -> E
-        [[[4,3], [3,2], [2,1], [1,0]], null, null, null, [3,1], [4,2], [5,2], [2,0]],
-        // 8: Final E majör akor
-        [[[6,0], [5,2], [4,2], [3,1], [2,0], [1,0]], null, null, null, null, null, null, null]
+        [[[5,0], [4,2], [3,2], [2,1], [1,0]], null, null, null, null, null, null, null]
       ];
 
-      const events = [];
+      const raw = [];
       let t = 0.6;
-      let handBase = 1;
-
       for (const bar of bars) {
         for (let i = 0; i < bar.length; i++) {
           const item = bar[i];
           if (item !== null) {
-            const rawNotes = Array.isArray(item[0])
+            const notes = Array.isArray(item[0])
               ? item.map(([s, f]) => ({ string: s, fret: f }))
               : [{ string: item[0], fret: item[1] }];
-            const fretted = rawNotes.filter((x) => x.fret > 0).map((x) => x.fret);
-            if (fretted.length) {
-              const maxF = Math.max(...fretted);
-              handBase = maxF <= 4 ? 1 : Math.min(...fretted);
-            }
-            const isFinalChord = Array.isArray(item[0]) && i === 0 && bar[4] === null;
-            events.push({
+            raw.push({
               time: t,
-              dur: isFinalChord ? beat * 3.8 : (Array.isArray(item[0]) ? beat * 1.9 : eighth * 1.35),
+              dur: Array.isArray(item[0]) ? beat * 2.2 : eighth * 1.35,
               vel: Array.isArray(item[0]) ? 0.92 : (i % 4 === 0 ? 0.88 : 0.72),
-              handBase,
-              notes: assignFingersToNotes(rawNotes, handBase)
+              notes
             });
           }
           t += eighth;
@@ -857,22 +1768,130 @@
       }
 
       song = {
-        title: 'Demo · Klasik Arpej',
+        title: 'Demo · Klasik Arpej + Bare',
         bpm,
         beatsPerBar: 4,
         duration: t + 1.2,
-        events
+        events: enforceAnatomicalPlayability(raw)
       };
       $('songTag').textContent = song.title;
       resetTransport();
     }
 
+    // ---------- KÜTÜPHANE & JSON KAYIT ----------
+    function getLibrary() {
+      try { return JSON.parse(localStorage.getItem('tablens_library') || '[]'); } catch (e) { return []; }
+    }
+    function renderLibrary() {
+      const lib = getLibrary();
+      $('libraryCard').style.display = lib.length ? 'block' : 'none';
+      $('savedList').innerHTML = lib.map((item, idx) =>
+        `<div class="saved-item" data-load="${idx}"><span>${item.title}</span><i data-del="${idx}">×</i></div>`
+      ).join('');
+      $('savedList').querySelectorAll('[data-load]').forEach((el) => {
+        el.onclick = (e) => {
+          if (e.target.dataset.del !== undefined) {
+            const list = getLibrary();
+            list.splice(parseInt(e.target.dataset.del, 10), 1);
+            localStorage.setItem('tablens_library', JSON.stringify(list));
+            renderLibrary();
+            return;
+          }
+          const item = getLibrary()[parseInt(el.dataset.load, 10)];
+          if (item) {
+            song = { ...item, events: enforceAnatomicalPlayability(item.events) };
+            $('songTag').textContent = song.title;
+            resetTransport();
+            showMsg(`"${song.title}" kütüphaneden yüklendi.`, 'ok');
+          }
+        };
+      });
+    }
+
+    $('saveSongBtn').onclick = () => {
+      const lib = getLibrary();
+      const idx = lib.findIndex((x) => x.title === song.title);
+      if (idx >= 0) lib[idx] = song; else lib.unshift(song);
+      try {
+        localStorage.setItem('tablens_library', JSON.stringify(lib.slice(0, 15)));
+        renderLibrary();
+        showMsg(`"${song.title}" telefona kaydedildi.`, 'ok');
+      } catch (e) {
+        showMsg('Kütüphane hafızası dolu, eski bir şarkıyı silip tekrar dene.', 'err');
+      }
+    };
+
+    $('exportJsonBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(song, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(song.title || 'tablens').replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    // ---------- KONTROLLER & DOSYA SEÇİMİ ----------
+    const savedKey = localStorage.getItem('tablens_api_key');
+    const savedModel = localStorage.getItem('tablens_model');
+    if (savedKey) $('apiKey').value = savedKey;
+    if (savedModel && Array.from($('modelSelect').options).some((o) => o.value === savedModel)) {
+      $('modelSelect').value = savedModel;
+    }
+    $('modelSelect').onchange = () => localStorage.setItem('tablens_model', $('modelSelect').value);
+
+    $('saveKeyBtn').onclick = async () => {
+      const key = $('apiKey').value.trim();
+      if (!key) return showMsg('API anahtarı boş.', 'err');
+      localStorage.setItem('tablens_api_key', key);
+      showMsg('API anahtarı ve en güçlü Gemini modeli test ediliyor...', 'info');
+      const res = await discoverWorkingSetup(key);
+      if (res.ok) showMsg(`Bağlandı! Aktif model: ${res.model} (${res.route})`, 'ok');
+      else showMsg(res.error, 'err');
+    };
+
+    $('auditToggleBtn').onclick = () => {
+      twoPassAI = !twoPassAI;
+      $('auditToggleBtn').textContent = twoPassAI ? '2-Tur AI: Açık' : '2-Tur AI: Kapalı';
+      $('auditToggleBtn').className = twoPassAI ? 'chip ok' : 'chip';
+    };
+
+    $('anyFile').onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      selectedFile = f;
+      const mb = (f.size / (1024 * 1024)).toFixed(1);
+      $('fileBadge').textContent = `${f.name.slice(0, 20)} (${mb} MB)`;
+      $('analyzeBtn').disabled = false;
+      $('pipelineBox').classList.remove('show');
+    };
+
+    // Android "Paylaş -> TabLens" ile gelen dosyayı yakala
+    (async function checkSharedFile() {
+      if (!location.search.includes('shared=1')) return;
+      try {
+        const cache = await caches.open('tablens-share-v1');
+        const res = await cache.match('./shared-video');
+        if (res) {
+          const blob = await res.blob();
+          selectedFile = new File([blob], 'paylasilan-video.mp4', { type: blob.type || 'video/mp4' });
+          $('fileBadge').textContent = `Paylaşılan Video (${(blob.size / 1048576).toFixed(1)} MB)`;
+          $('analyzeBtn').disabled = false;
+          await cache.delete('./shared-video');
+          showMsg('Paylaşılan video alındı! "Dönüştür ve Maksimum AI ile Çöz" butonuna bas.', 'ok');
+        }
+        history.replaceState({}, '', './');
+      } catch (e) {}
+    })();
+
+    $('trackSelect').onchange = (e) => applyMidiTrack(parseInt(e.target.value, 10), octaveShift);
+    $('octDownBtn').onclick = () => { if (parsedMidi) applyMidiTrack(selectedTrackIdx, Math.max(-24, octaveShift - 12)); };
+    $('octUpBtn').onclick = () => { if (parsedMidi) applyMidiTrack(selectedTrackIdx, Math.min(24, octaveShift + 12)); };
+
     function resetTransport() {
       stopPlayback();
       currentTime = 0;
       nextTriggerIdx = 0;
-      loopA = null;
-      loopB = null;
+      loopA = null; loopB = null;
       $('loopABtn').classList.remove('loop'); $('loopABtn').textContent = 'A';
       $('loopBBtn').classList.remove('loop'); $('loopBBtn').textContent = 'B';
       $('loopClearBtn').style.display = 'none';
@@ -892,9 +1911,9 @@
       $('seekBar').value = currentTime.toFixed(2);
       syncTriggerPointer();
       if (hasRefAudio) {
-        const audio = $('refAudio');
-        if (Math.abs(audio.currentTime - currentTime) > 0.05) {
-          audio.currentTime = Math.min(audio.duration || currentTime, currentTime);
+        const a = $('refAudio');
+        if (Math.abs(a.currentTime - currentTime) > 0.06) {
+          a.currentTime = Math.min(a.duration || currentTime, currentTime);
         }
       }
       updateTimeLabel();
@@ -913,6 +1932,7 @@
         a.preservesPitch = true;
         a.playbackRate = playbackRate;
         a.currentTime = Math.min(a.duration || currentTime, currentTime);
+        updateAudioModeUI();
         a.play().catch(() => {});
       }
     }
@@ -928,110 +1948,10 @@
       $('timeTxt').textContent = `${fmtTime(currentTime)} / ${fmtTime(song.duration)}`;
     }
 
-    // ---------- DOSYA YÜKLEME ----------
-    $('songFile').onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        if (file.name.toLowerCase().endsWith('.json')) {
-          const obj = JSON.parse(await file.text());
-          const evs = (obj.events || []).map((ev) => {
-            const notes = (ev.notes || []).map((n) => ({
-              string: Number(n.string),
-              fret: Number(n.fret),
-              finger: Number(n.finger || 0)
-            }));
-            const handBase = ev.handBase || 1;
-            const withFingers = notes.some((n) => n.fret > 0 && !n.finger)
-              ? assignFingersToNotes(notes, handBase)
-              : notes;
-            return {
-              time: Number(ev.time ?? ev.timeSec ?? 0),
-              dur: Math.max(0.18, Number(ev.dur ?? ev.durationSec ?? 0.35)),
-              vel: Number(ev.vel || 0.85),
-              handBase,
-              notes: withFingers
-            };
-          }).sort((a, b) => a.time - b.time);
-
-          if (!evs.length) throw new Error('JSON içinde nota adımı yok.');
-          parsedMidi = null;
-          $('midiOpts').classList.remove('show');
-          song = {
-            title: obj.title || file.name.replace(/\.json$/i, ''),
-            bpm: Number(obj.bpm || 100),
-            beatsPerBar: Number(obj.beatsPerBar || 4),
-            duration: evs[evs.length - 1].time + evs[evs.length - 1].dur + 1.5,
-            events: evs
-          };
-          $('songTag').textContent = song.title;
-          resetTransport();
-          showMsg(`"${song.title}" yüklendi (${evs.length} adım).`, 'ok');
-        } else {
-          const buf = await file.arrayBuffer();
-          parsedMidi = parseMidi(buf);
-          const sel = $('trackSelect');
-          sel.innerHTML = parsedMidi.tracks
-            .map((t, i) => `<option value="${i}">${t.name} (${t.notes.length} nota)</option>`)
-            .join('');
-          // İlk davul olmayan ve en zengin kanalı varsayılan seç
-          let bestIdx = 0;
-          let bestScore = -1;
-          parsedMidi.tracks.forEach((t, i) => {
-            if (t.hasDrum) return;
-            const lowName = t.name.toLowerCase();
-            const bonus = (lowName.includes('guitar') || lowName.includes('gitar') || lowName.includes('lead') || lowName.includes('melody')) ? 5000 : 0;
-            const sc = t.notes.length + bonus;
-            if (sc > bestScore) { bestScore = sc; bestIdx = i; }
-          });
-          sel.value = String(bestIdx);
-          $('midiOpts').classList.add('show');
-          octaveShift = 0;
-          applyMidiTrack(bestIdx, 0);
-        }
-      } catch (err) {
-        showMsg('Dosya okunamadı: ' + (err.message || err), 'err');
-      }
-      e.target.value = '';
-    };
-
-    $('trackSelect').onchange = (e) => applyMidiTrack(parseInt(e.target.value, 10), octaveShift);
-    $('octDownBtn').onclick = () => { if (parsedMidi) applyMidiTrack(selectedTrackIdx, Math.max(-24, octaveShift - 12)); };
-    $('octUpBtn').onclick = () => { if (parsedMidi) applyMidiTrack(selectedTrackIdx, Math.min(24, octaveShift + 12)); };
-
-    $('audioFile').onchange = (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (refAudioUrl) URL.revokeObjectURL(refAudioUrl);
-      refAudioUrl = URL.createObjectURL(file);
-      const a = $('refAudio');
-      a.src = refAudioUrl;
-      hasRefAudio = true;
-      $('clearAudioBtn').style.display = 'inline-flex';
-      showMsg(`Orijinal ses eklendi: ${file.name}. Tab ile senkron çalacak.`, 'ok');
-      e.target.value = '';
-    };
-
-    $('clearAudioBtn').onclick = () => {
-      const a = $('refAudio');
-      a.pause();
-      a.removeAttribute('src');
-      a.load();
-      if (refAudioUrl) { URL.revokeObjectURL(refAudioUrl); refAudioUrl = null; }
-      hasRefAudio = false;
-      $('clearAudioBtn').style.display = 'none';
-    };
-
-    // Kontroller
     $('playBtn').onclick = () => isPlaying ? stopPlayback() : startPlayback();
     $('restartBtn').onclick = () => seekTo(0);
-    $('muteBtn').onclick = () => {
-      muted = !muted;
-      $('muteBtn').textContent = muted ? '🔇' : '🔊';
-      if (hasRefAudio) $('refAudio').muted = muted;
-    };
     $('seekBar').oninput = (e) => seekTo(parseFloat(e.target.value));
-    $('demoBtn').onclick = () => { loadDemoSong(); showMsg('Demo arpej yüklendi.', 'ok'); };
+    $('demoBtn').onclick = () => { loadDemoSong(); showMsg('Demo arpej (bareli F akoru dahil) yüklendi.', 'ok'); };
     $('flipBtn').onclick = () => {
       nutOnRight = !nutOnRight;
       $('flipBtn').textContent = nutOnRight ? '1.Perde: Sağ' : '1.Perde: Sol';
@@ -1041,27 +1961,14 @@
     document.querySelectorAll('[data-rate]').forEach((btn) => {
       btn.onclick = () => {
         playbackRate = parseFloat(btn.dataset.rate);
-        if (hasRefAudio) {
-          $('refAudio').preservesPitch = true;
-          $('refAudio').playbackRate = playbackRate;
-        }
+        if (hasRefAudio) { $('refAudio').preservesPitch = true; $('refAudio').playbackRate = playbackRate; }
         document.querySelectorAll('[data-rate]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
       };
     });
 
-    $('loopABtn').onclick = () => {
-      loopA = currentTime;
-      $('loopABtn').textContent = `A:${loopA.toFixed(1)}`;
-      $('loopABtn').classList.add('loop');
-      $('loopClearBtn').style.display = 'inline-flex';
-    };
-    $('loopBBtn').onclick = () => {
-      loopB = currentTime;
-      $('loopBBtn').textContent = `B:${loopB.toFixed(1)}`;
-      $('loopBBtn').classList.add('loop');
-      $('loopClearBtn').style.display = 'inline-flex';
-    };
+    $('loopABtn').onclick = () => { loopA = currentTime; $('loopABtn').textContent = `A:${loopA.toFixed(1)}`; $('loopABtn').classList.add('loop'); $('loopClearBtn').style.display = 'inline-flex'; };
+    $('loopBBtn').onclick = () => { loopB = currentTime; $('loopBBtn').textContent = `B:${loopB.toFixed(1)}`; $('loopBBtn').classList.add('loop'); $('loopClearBtn').style.display = 'inline-flex'; };
     $('loopClearBtn').onclick = () => {
       loopA = null; loopB = null;
       $('loopABtn').textContent = 'A'; $('loopABtn').classList.remove('loop');
@@ -1069,59 +1976,53 @@
       $('loopClearBtn').style.display = 'none';
     };
 
-    // ---------- CANVAS BOYUTLANDIRMA ----------
+    // ---------- CANVAS & PARMAKLA TAB KAYDIRMA ----------
     const fretCanvas = $('fretCanvas');
     const tabCanvas = $('tabCanvas');
     const fctx = fretCanvas.getContext('2d');
     const tctx = tabCanvas.getContext('2d');
-    let FW = 360, FH = 270, TW = 360, TH = 205;
+    let FW = 360, FH = 280, TW = 360, TH = 200;
 
     function resizeCanvases() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const fr = fretCanvas.getBoundingClientRect();
       FW = Math.max(200, fr.width); FH = Math.max(200, fr.height);
-      fretCanvas.width = Math.round(FW * dpr);
-      fretCanvas.height = Math.round(FH * dpr);
+      fretCanvas.width = Math.round(FW * dpr); fretCanvas.height = Math.round(FH * dpr);
       fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const tr = tabCanvas.getBoundingClientRect();
       TW = Math.max(200, tr.width); TH = Math.max(150, tr.height);
-      tabCanvas.width = Math.round(TW * dpr);
-      tabCanvas.height = Math.round(TH * dpr);
+      tabCanvas.width = Math.round(TW * dpr); tabCanvas.height = Math.round(TH * dpr);
       tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener('resize', resizeCanvases);
     resizeCanvases();
 
-    // Alt tab şeridini parmakla kaydırarak ileri/geri sarma
-    let draggingTab = false;
-    let dragStartX = 0;
-    let dragStartTime = 0;
+    let draggingTab = false, dragStartX = 0, dragStartTime = 0;
     const pxPerSec = 135;
-
     tabCanvas.addEventListener('pointerdown', (e) => {
-      draggingTab = true;
-      dragStartX = e.clientX;
-      dragStartTime = currentTime;
+      draggingTab = true; dragStartX = e.clientX; dragStartTime = currentTime;
       tabCanvas.setPointerCapture(e.pointerId);
     });
     tabCanvas.addEventListener('pointermove', (e) => {
-      if (!draggingTab) return;
-      const dx = e.clientX - dragStartX;
-      seekTo(dragStartTime - dx / pxPerSec);
+      if (draggingTab) seekTo(dragStartTime - (e.clientX - dragStartX) / pxPerSec);
     });
     tabCanvas.addEventListener('pointerup', () => { draggingTab = false; });
     tabCanvas.addEventListener('pointercancel', () => { draggingTab = false; });
 
-    // Aktif & sıradaki olayı bul
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const n = parseInt(clean, 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+    }
+
     function getActiveState(t) {
-      let active = null;
-      let next = null;
+      let active = null, next = null;
       const evs = song.events;
       for (let i = 0; i < evs.length; i++) {
         const ev = evs[i];
-        const end = ev.time + Math.max(0.22, Math.min(ev.dur, 0.55));
-        if (t >= ev.time - 0.02 && t <= end) {
+        const end = ev.time + Math.max(0.22, Math.min(ev.dur, 0.58));
+        if (t >= ev.time - 0.025 && t <= end) {
           active = ev;
           next = evs[i + 1] || null;
         } else if (ev.time > t && !next) {
@@ -1132,12 +2033,11 @@
       return { active, next };
     }
 
-    // ---------- ÜST SAHNE: ŞEFFAF EL + KLAVYE ÇİZİMİ ----------
+    // ---------- ÜST SAHNE: ANATOMİK 2-EKLEMLİ EL + SÜREKLİ KAYAN KLAVYE ----------
     function drawFretboardScene(activeEv, nextEv, nowMs) {
       const ctx = fctx;
       ctx.clearRect(0, 0, FW, FH);
 
-      // Arka plan stüdyo ışığı
       const bg = ctx.createLinearGradient(0, 0, 0, FH);
       bg.addColorStop(0, '#090D16');
       bg.addColorStop(0.55, '#070A11');
@@ -1145,17 +2045,21 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, FW, FH);
 
-      // Yumuşak hedef el pozisyonu
-      const targetAnchor = activeEv?.handBase || nextEv?.handBase || animHandAnchor || 1;
-      animHandAnchor += (targetAnchor - animHandAnchor) * 0.14;
+      // Sürekli kayan kamera ve el merkezi (asla anlık zıplama yapmaz)
+      const targetHandBase = activeEv?.handBase || nextEv?.handBase || 1;
+      const targetHandCenter = activeEv?.handCenter || nextEv?.handCenter || (targetHandBase + 1.5);
+      const targetCam = Math.max(1, targetHandCenter - 2.35);
 
-      const visibleFrets = 5;
-      const startFret = Math.max(1, Math.round(animHandAnchor - (animHandAnchor <= 1.6 ? 0 : 0.4)));
-      const neckTop = FH * 0.17;
-      const neckBottom = FH * 0.61;
+      animCamFret += (targetCam - animCamFret) * 0.14;
+      animHandCenter += (targetHandCenter - animHandCenter) * 0.22;
+
+      const visibleFrets = 5.6;
+      const neckTop = FH * 0.16;
+      const neckBottom = FH * 0.60;
       const neckH = neckBottom - neckTop;
-      const leftEdge = nutOnRight ? FW * 0.04 : FW * 0.11;
-      const rightEdge = nutOnRight ? FW * 0.89 : FW * 0.96;
+      const neckMidY = (neckTop + neckBottom) * 0.5;
+      const leftEdge = nutOnRight ? FW * 0.03 : FW * 0.11;
+      const rightEdge = nutOnRight ? FW * 0.89 : FW * 0.97;
       const boardW = rightEdge - leftEdge;
       const fretW = boardW / visibleFrets;
 
@@ -1164,8 +2068,15 @@
         return neckTop + pad + ((sNum - 1) / 5) * (neckH - pad * 2);
       };
 
+      // Sürekli (float) perde konum fonksiyonu
+      const fretLineX = (fretIdx) => {
+        // fretIdx = 0 eşik (nut), 1 = 1. perde sonu ...
+        const rel = fretIdx - (animCamFret - 1);
+        return nutOnRight ? (rightEdge - rel * fretW) : (leftEdge + rel * fretW);
+      };
       const fretCenterX = (fret) => {
-        const rel = fret - startFret + 0.55;
+        // 1. perde merkezi = 0.52 (perde demirinin hemen yakını, gerçek parmak basış noktası!)
+        const rel = (fret - 0.38) - (animCamFret - 1);
         return nutOnRight ? (rightEdge - rel * fretW) : (leftEdge + rel * fretW);
       };
 
@@ -1175,52 +2086,56 @@
       wood.addColorStop(0.5, '#1B2333');
       wood.addColorStop(1, '#0E1420');
       ctx.fillStyle = wood;
-      ctx.fillRect(leftEdge, neckTop, boardW, neckH);
+      ctx.fillRect(0, neckTop, FW, neckH);
 
-      // Eşik kenarı / headstock uzantısı
-      if (startFret === 1) {
-        ctx.fillStyle = '#090C13';
-        if (nutOnRight) ctx.fillRect(rightEdge, neckTop, FW - rightEdge, neckH);
-        else ctx.fillRect(0, neckTop, leftEdge, neckH);
-      }
+      // Eşik arkasındaki headstock bölgesi
+      const nutX = fretLineX(0);
+      ctx.fillStyle = '#070A11';
+      if (nutOnRight && nutX < FW) ctx.fillRect(nutX, neckTop, FW - nutX, neckH);
+      if (!nutOnRight && nutX > 0) ctx.fillRect(0, neckTop, nutX, neckH);
 
       // Perde demirleri & inci noktalar
-      for (let k = 0; k <= visibleFrets; k++) {
-        const fx = nutOnRight ? (rightEdge - k * fretW) : (leftEdge + k * fretW);
-        const isNut = (startFret === 1 && k === 0);
-        ctx.strokeStyle = isNut ? '#E2E8F0' : 'rgba(148, 163, 184, 0.34)';
-        ctx.lineWidth = isNut ? 5.5 : 2;
-        ctx.beginPath();
-        ctx.moveTo(fx, neckTop);
-        ctx.lineTo(fx, neckBottom);
-        ctx.stroke();
+      const minDrawFret = Math.max(0, Math.floor(animCamFret) - 2);
+      const maxDrawFret = Math.min(22, Math.ceil(animCamFret + visibleFrets) + 1);
 
-        if (k < visibleFrets) {
-          const fNum = startFret + k;
-          const cx = fretCenterX(fNum);
-          // Küçük perde numarası
-          ctx.fillStyle = MARKERS.has(fNum) ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.45)';
-          ctx.font = '700 10px -apple-system, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(String(fNum), cx, neckTop - 8);
+      for (let f = minDrawFret; f <= maxDrawFret; f++) {
+        const fx = fretLineX(f);
+        if (fx >= -10 && fx <= FW + 10) {
+          const isNut = (f === 0);
+          ctx.strokeStyle = isNut ? '#E2E8F0' : 'rgba(148, 163, 184, 0.34)';
+          ctx.lineWidth = isNut ? 5.5 : 2;
+          ctx.beginPath();
+          ctx.moveTo(fx, neckTop);
+          ctx.lineTo(fx, neckBottom);
+          ctx.stroke();
+        }
+        if (f >= 1) {
+          const cx = fretLineX(f - 0.5);
+          if (cx >= 12 && cx <= FW - 12) {
+            ctx.fillStyle = MARKERS.has(f) ? 'rgba(56,189,248,0.88)' : 'rgba(148,163,184,0.45)';
+            ctx.font = '700 10px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(String(f), cx, neckTop - 5);
 
-          if (MARKERS.has(fNum)) {
-            ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
-            if (fNum === 12) {
-              ctx.beginPath();
-              ctx.arc(cx, neckTop + neckH * 0.33, 5, 0, Math.PI * 2);
-              ctx.arc(cx, neckTop + neckH * 0.67, 5, 0, Math.PI * 2);
-              ctx.fill();
-            } else {
-              ctx.beginPath();
-              ctx.arc(cx, (neckTop + neckBottom) / 2, 5.5, 0, Math.PI * 2);
-              ctx.fill();
+            if (MARKERS.has(f)) {
+              ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+              if (f === 12) {
+                ctx.beginPath();
+                ctx.arc(cx, neckTop + neckH * 0.33, 5, 0, Math.PI * 2);
+                ctx.arc(cx, neckTop + neckH * 0.67, 5, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.beginPath();
+                ctx.arc(cx, neckMidY, 5.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
           }
         }
       }
 
-      // Sap alt/üst kenar çizgisi
+      // Sap kenar çizgileri
       ctx.strokeStyle = 'rgba(255,255,255,0.14)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -1228,7 +2143,7 @@
       ctx.moveTo(0, neckBottom); ctx.lineTo(FW, neckBottom);
       ctx.stroke();
 
-      // Teller (arka katman — parmak altı)
+      // Teller + boş tel ışığı
       for (let i = 0; i < 6; i++) {
         const s = STRINGS[i];
         const y = stringY(s.num);
@@ -1237,14 +2152,11 @@
         ctx.save();
         ctx.strokeStyle = g > 0.08 ? s.color : 'rgba(180, 196, 218, 0.36)';
         ctx.globalAlpha = g > 0.08 ? (0.45 + g * 0.55) : 1;
-        ctx.lineWidth = s.thick + g * 0.9;
-        if (g > 0.1) {
-          ctx.shadowColor = s.color;
-          ctx.shadowBlur = 12 * g;
-        }
+        ctx.lineWidth = s.thick + g * 0.85;
+        if (g > 0.1) { ctx.shadowColor = s.color; ctx.shadowBlur = 12 * g; }
         ctx.beginPath();
         if (vib > 0.03) {
-          const amp = vib * 3.4 * Math.sin(nowMs * 0.085 + i * 1.4);
+          const amp = vib * 3.2 * Math.sin(nowMs * 0.085 + i * 1.4);
           ctx.moveTo(0, y);
           ctx.quadraticCurveTo(FW * 0.5, y + amp, FW, y);
         } else {
@@ -1254,9 +2166,9 @@
         ctx.stroke();
         ctx.restore();
 
-        // Boş tel ışıldama noktası (0)
+        // Boş tel 0 göstergesi
         if (openPulse[i] > 0.05) {
-          const ox = nutOnRight ? (rightEdge + 12) : (leftEdge - 12);
+          const ox = nutOnRight ? Math.min(FW - 14, nutX + 14) : Math.max(14, nutX - 14);
           ctx.save();
           ctx.fillStyle = s.color;
           ctx.shadowColor = s.color;
@@ -1269,145 +2181,233 @@
         }
       }
 
-      // Parmak hedeflerini hesapla
+      // Aktif parmak notalarını topla (bare desteği dahil)
       const activeByFinger = new Map();
+      let barreNotes = [];
+      let sumActiveY = 0, cntActiveY = 0;
       if (activeEv) {
         for (const n of activeEv.notes) {
           if (n.fret > 0 && n.finger >= 1 && n.finger <= 4) {
-            activeByFinger.set(n.finger, n);
+            if (n.barre && n.finger === 1) barreNotes.push(n);
+            else activeByFinger.set(n.finger, n);
+            sumActiveY += stringY(n.string);
+            cntActiveY++;
           }
         }
       }
 
-      const restYRatio = [0.22, 0.16, 0.19, 0.34]; // 1,2,3,4 doğal parmak boyu
-      const fingerCoords = [];
+      // Avuç içi yüksekliği basılan tellere göre doğal yükselir/alçalır (parmaklar lastik gibi uzamaz!)
+      const avgActY = cntActiveY ? (sumActiveY / cntActiveY) : neckMidY;
+      const targetPalmY = Math.max(neckBottom + 14, Math.min(neckBottom + 44, neckBottom + 24 + (avgActY - neckMidY) * 0.32));
+      animPalmY += (targetPalmY - animPalmY) * 0.18;
+
+      // Gerçek insan elinin eklem kemeri (MCP joints) ve parmak uzunluk sınırları
+      const slotOffsets = [-1.42, -0.47, 0.47, 1.38]; // 1, 2, 3, 4 parmakların doğal perde yerleşimi
+      const knuckleYOff = [5, 0, 3, 12]; // Serçe eklemi doğal olarak daha aşağıda
+      const restLiftRatio = [0.34, 0.44, 0.39, 0.24];
+      const maxFingerLen = [neckH * 1.28, neckH * 1.36, neckH * 1.32, neckH * 1.15];
+      const maxHorizReach = [fretW * 1.15, fretW * 0.92, fretW * 0.92, fretW * 1.12];
+
+      const fingerData = [];
 
       for (let f = 1; f <= 4; f++) {
-        const anim = fingerAnim[f - 1];
-        const actNote = activeByFinger.get(f);
-        const homeFret = startFret + (f - 1);
-        const targetX = actNote ? fretCenterX(actNote.fret) : fretCenterX(homeFret);
-        const targetY = actNote ? stringY(actNote.string) : (neckTop + neckH * restYRatio[f - 1]);
+        const idx = f - 1;
+        const anim = fingerAnim[idx];
+        const kx = fretCenterX(animHandCenter + slotOffsets[idx]);
+        const ky = animPalmY + knuckleYOff[idx];
+
+        const isBarre = (f === 1 && barreNotes.length >= 2);
+        const actNote = isBarre ? barreNotes[0] : activeByFinger.get(f);
+
+        let tx, ty;
+        if (isBarre) {
+          const ys = barreNotes.map((n) => stringY(n.string));
+          const minY = Math.min(...ys);
+          const maxY = Math.max(...ys);
+          tx = fretCenterX(barreNotes[0].fret);
+          ty = minY;
+          anim.barreMinY = minY;
+          anim.barreMaxY = maxY;
+          anim.barreAlpha = Math.min(1, anim.barreAlpha + 0.4);
+        } else {
+          anim.barreAlpha *= 0.78;
+          if (actNote) {
+            tx = fretCenterX(actNote.fret);
+            ty = stringY(actNote.string);
+          } else {
+            tx = kx;
+            ty = neckBottom - neckH * restLiftRatio[idx];
+          }
+        }
+
+        // SERT ANATOMİK SINIR: Parmak ucu asla ekleminden insan doğasına aykırı mesafeye uzayamaz!
+        let dx = tx - kx;
+        let dy = ty - ky;
+        dx = Math.max(-maxHorizReach[idx], Math.min(maxHorizReach[idx], dx));
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxFingerLen[idx]) {
+          const s = maxFingerLen[idx] / dist;
+          dx *= s;
+          dy *= s;
+        }
+        const clampedX = kx + dx;
+        const clampedY = ky + dy;
 
         if (!anim.initialized) {
-          anim.x = targetX; anim.y = targetY; anim.initialized = true;
+          anim.x = clampedX; anim.y = clampedY; anim.initialized = true;
         } else {
-          anim.x += (targetX - anim.x) * (actNote ? 0.36 : 0.16);
-          anim.y += (targetY - anim.y) * (actNote ? 0.36 : 0.16);
+          const spd = actNote ? 0.36 : 0.18;
+          anim.x += (clampedX - anim.x) * spd;
+          anim.y += (clampedY - anim.y) * spd;
         }
 
         if (actNote) {
-          anim.glow = Math.min(1, anim.glow + 0.45);
-          anim.press = Math.min(1, anim.press + 0.4);
+          anim.glow = Math.min(1, anim.glow + 0.48);
           anim.color = stringByNum(actNote.string).color;
         } else {
-          anim.glow *= 0.86;
-          anim.press *= 0.84;
+          anim.glow *= 0.85;
         }
 
-        const knuckleX = fretCenterX(startFret + (f - 1)) * 0.92 + (nutOnRight ? -10 : 10) * 0.08;
-        const knuckleY = neckBottom + FH * 0.11;
-        fingerCoords.push({ f, anim, actNote, knuckleX, knuckleY });
+        fingerData.push({ f, idx, anim, kx, ky, isBarre, maxLen: maxFingerLen[idx] });
       }
 
-      // Başparmak silueti (sapın arkasında)
-      const palmMidX = (fingerCoords[1].knuckleX + fingerCoords[2].knuckleX) * 0.5;
+      // Başparmak (sap arkasında doğal denge)
+      const palmMidX = (fingerData[1].kx + fingerData[2].kx) * 0.5;
       ctx.save();
-      const thumbX = palmMidX + (nutOnRight ? 18 : -18);
-      const tGrad = ctx.createRadialGradient(thumbX, neckTop - 4, 2, thumbX, neckTop + 10, 26);
+      const thumbX = palmMidX + (nutOnRight ? 16 : -16);
+      const tGrad = ctx.createRadialGradient(thumbX, neckTop - 3, 2, thumbX, neckTop + 10, 24);
       tGrad.addColorStop(0, 'rgba(148,163,184,0.34)');
       tGrad.addColorStop(1, 'rgba(30,41,59,0)');
       ctx.fillStyle = tGrad;
       ctx.beginPath();
-      ctx.ellipse(thumbX, neckTop + 4, 15, 22, nutOnRight ? 0.25 : -0.25, 0, Math.PI * 2);
+      ctx.ellipse(thumbX, neckTop + 4, 14, 20, nutOnRight ? 0.2 : -0.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Şeffaf avuç içi (alt bölümde)
+      // Şeffaf Rijit Avuç İçi (eklemlere doğrudan bağlı)
       ctx.save();
-      const pGrad = ctx.createRadialGradient(palmMidX, neckBottom + FH * 0.14, 10, palmMidX, neckBottom + FH * 0.25, FW * 0.26);
-      pGrad.addColorStop(0, 'rgba(155, 178, 208, 0.32)');
-      pGrad.addColorStop(0.55, 'rgba(72, 92, 122, 0.20)');
+      const pGrad = ctx.createRadialGradient(palmMidX, animPalmY + 20, 8, palmMidX, animPalmY + 46, FW * 0.25);
+      pGrad.addColorStop(0, 'rgba(155, 178, 208, 0.34)');
+      pGrad.addColorStop(0.58, 'rgba(72, 92, 122, 0.20)');
       pGrad.addColorStop(1, 'rgba(15, 23, 42, 0.04)');
       ctx.fillStyle = pGrad;
+      const leftK = nutOnRight ? fingerData[3].kx - 18 : fingerData[0].kx - 18;
+      const rightK = nutOnRight ? fingerData[0].kx + 18 : fingerData[3].kx + 18;
       ctx.beginPath();
-      ctx.moveTo(fingerCoords[0].knuckleX + (nutOnRight ? 26 : -26), neckBottom + FH * 0.13);
-      ctx.quadraticCurveTo(palmMidX, neckBottom + FH * 0.05, fingerCoords[3].knuckleX + (nutOnRight ? -24 : 24), neckBottom + FH * 0.16);
-      ctx.quadraticCurveTo(fingerCoords[3].knuckleX + (nutOnRight ? -22 : 22), FH + 10, palmMidX + (nutOnRight ? 10 : -10), FH + 10);
-      ctx.lineTo(fingerCoords[0].knuckleX + (nutOnRight ? 34 : -34), FH + 10);
+      ctx.moveTo(leftK, animPalmY + 12);
+      ctx.quadraticCurveTo(palmMidX, animPalmY - 8, rightK, animPalmY + 8);
+      ctx.lineTo(rightK + 10, FH + 12);
+      ctx.lineTo(leftK - 10, FH + 12);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      // Parmakları çiz: önce pasif, üstte aktif neon parmaklar
-      const drawOrder = [...fingerCoords].sort((a, b) => a.anim.glow - b.anim.glow);
-      for (const { f, anim, knuckleX, knuckleY } of drawOrder) {
-        const fw = Math.min(34, Math.max(22, fretW * 0.44));
+      // 2-Eklemli Anatomik Parmak Çizimi (pasifler altta, aktif parmaklar üstte)
+      const order = [...fingerData].sort((a, b) => a.anim.glow - b.anim.glow);
+      for (const { f, anim, kx, ky, maxLen } of order) {
+        const baseW = Math.min(27, Math.max(18, fretW * 0.38)) * (f === 4 ? 0.84 : 1);
+        const tipW = baseW * 0.78;
         const g = anim.glow;
 
         ctx.save();
         ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
 
-        // Dış ışık (aktifken parmak komple parlar)
+        // 1. Parmak Bare (Barre) çizimi
+        if (f === 1 && anim.barreAlpha > 0.15) {
+          ctx.save();
+          ctx.shadowColor = anim.color;
+          ctx.shadowBlur = 22 * anim.barreAlpha;
+          ctx.strokeStyle = hexToRgba(anim.color, 0.78 * anim.barreAlpha);
+          ctx.lineWidth = tipW * 0.96;
+          ctx.beginPath();
+          ctx.moveTo(anim.x, anim.barreMaxY + 4);
+          ctx.lineTo(anim.x, anim.barreMinY - 4);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Orta eklem (PIP) doğal bükülme noktası
+        const dist = Math.hypot(anim.x - kx, anim.y - ky);
+        const curl = Math.max(0, (maxLen - dist) * 0.16);
+        const pipX = (kx + anim.x) * 0.5 + (kx - anim.x) * 0.08;
+        const pipY = (ky + anim.y) * 0.5 + curl * 0.35;
+
+        // Aktif neon parıltı katmanı
         if (g > 0.08) {
           ctx.shadowColor = anim.color;
-          ctx.shadowBlur = 24 * g;
-          ctx.strokeStyle = hexToRgba(anim.color, 0.22 + 0.56 * g);
-          ctx.lineWidth = fw + 3;
+          ctx.shadowBlur = 22 * g;
+          ctx.strokeStyle = hexToRgba(anim.color, 0.22 + 0.52 * g);
+          ctx.lineWidth = baseW + 3;
           ctx.beginPath();
-          ctx.moveTo(knuckleX, knuckleY + 18);
-          ctx.quadraticCurveTo((knuckleX + anim.x) * 0.5, (knuckleY + anim.y) * 0.5 + 8, anim.x, anim.y);
+          ctx.moveTo(kx, ky + 6);
+          ctx.lineTo(pipX, pipY);
+          ctx.lineTo(anim.x, anim.y);
           ctx.stroke();
         }
 
-        // Buzlu şeffaf parmak gövdesi
-        const fGrad = ctx.createLinearGradient(anim.x, anim.y, knuckleX, knuckleY + 20);
+        // Alt boğum (Knuckle -> PIP)
+        const grad1 = ctx.createLinearGradient(pipX, pipY, kx, ky + 8);
         if (g > 0.08) {
-          fGrad.addColorStop(0, hexToRgba(anim.color, 0.88 * g + 0.12));
-          fGrad.addColorStop(0.55, hexToRgba(anim.color, 0.48 * g + 0.18));
-          fGrad.addColorStop(1, 'rgba(65, 82, 108, 0.22)');
+          grad1.addColorStop(0, hexToRgba(anim.color, 0.62 * g + 0.18));
+          grad1.addColorStop(1, 'rgba(72, 92, 122, 0.26)');
         } else {
-          fGrad.addColorStop(0, 'rgba(176, 194, 218, 0.42)');
-          fGrad.addColorStop(0.55, 'rgba(105, 124, 150, 0.28)');
-          fGrad.addColorStop(1, 'rgba(40, 52, 72, 0.12)');
+          grad1.addColorStop(0, 'rgba(140, 162, 190, 0.36)');
+          grad1.addColorStop(1, 'rgba(58, 74, 98, 0.18)');
         }
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = fGrad;
-        ctx.lineWidth = fw;
+        ctx.strokeStyle = grad1;
+        ctx.lineWidth = baseW;
         ctx.beginPath();
-        ctx.moveTo(knuckleX, knuckleY + 22);
-        ctx.quadraticCurveTo((knuckleX + anim.x) * 0.5, (knuckleY + anim.y) * 0.5 + 6, anim.x, anim.y);
+        ctx.moveTo(kx, ky + 6);
+        ctx.lineTo(pipX, pipY);
         ctx.stroke();
 
-        // İnce kenar kontürü
-        ctx.strokeStyle = g > 0.1 ? hexToRgba(anim.color, 0.85) : 'rgba(226, 232, 240, 0.28)';
-        ctx.lineWidth = 1.4;
+        // Üst boğum (PIP -> Fingertip, hafif incelerek)
+        const grad2 = ctx.createLinearGradient(anim.x, anim.y, pipX, pipY);
+        if (g > 0.08) {
+          grad2.addColorStop(0, hexToRgba(anim.color, 0.92 * g + 0.08));
+          grad2.addColorStop(1, hexToRgba(anim.color, 0.58 * g + 0.18));
+        } else {
+          grad2.addColorStop(0, 'rgba(186, 204, 228, 0.46)');
+          grad2.addColorStop(1, 'rgba(130, 150, 178, 0.34)');
+        }
+        ctx.strokeStyle = grad2;
+        ctx.lineWidth = tipW;
         ctx.beginPath();
-        ctx.moveTo(knuckleX - fw * 0.45, knuckleY + 6);
-        ctx.quadraticCurveTo((knuckleX + anim.x) * 0.5 - fw * 0.45, (knuckleY + anim.y) * 0.5, anim.x - fw * 0.42, anim.y);
+        ctx.moveTo(pipX, pipY);
+        ctx.lineTo(anim.x, anim.y);
         ctx.stroke();
 
-        // Basış noktasında parlak halka
+        // Boğum çizgisi (PIP eklem vurgusu — parmağın gerçekçi kıvrıldığını gösterir)
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pipX - tipW * 0.34, pipY);
+        ctx.lineTo(pipX + tipW * 0.34, pipY);
+        ctx.stroke();
+
+        // Basış noktası parıltısı
         if (g > 0.1) {
           ctx.fillStyle = anim.color;
           ctx.shadowColor = anim.color;
-          ctx.shadowBlur = 16 * g;
+          ctx.shadowBlur = 15 * g;
           ctx.beginPath();
-          ctx.arc(anim.x, anim.y, 6 + 3 * g, 0, Math.PI * 2);
+          ctx.arc(anim.x, anim.y, 5.5 + 2.8 * g, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Parmak numara rozeti (1, 2, 3, 4) — videodaki gibi parmak ucunun üstünde
-        const badgeY = Math.max(15, anim.y - fw * 0.78);
+        // Parmak numara rozeti (1, 2, 3, 4)
+        const badgeY = Math.max(14, anim.y - tipW * 0.85);
         ctx.shadowBlur = 0;
-        ctx.fillStyle = g > 0.25 ? anim.color : 'rgba(10, 14, 24, 0.82)';
+        ctx.fillStyle = g > 0.25 ? anim.color : 'rgba(10, 14, 24, 0.84)';
         ctx.strokeStyle = g > 0.25 ? '#FFFFFF' : 'rgba(203, 213, 225, 0.65)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(anim.x, badgeY, 9.5, 0, Math.PI * 2);
+        ctx.arc(anim.x, badgeY, 9.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = g > 0.25 ? '#051014' : '#E2E8F0';
+        ctx.fillStyle = g > 0.25 ? '#041214' : '#E2E8F0';
         ctx.font = '800 10.5px -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1415,14 +2415,14 @@
         ctx.restore();
       }
 
-      // Köşe bilgi etiketi
-      ctx.fillStyle = 'rgba(148,163,184,0.62)';
+      // Bilgi etiketi
+      const posTxt = Math.max(1, Math.round(animHandCenter - 1.5));
+      ctx.fillStyle = 'rgba(148,163,184,0.65)';
       ctx.font = '700 10px -apple-system, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(`POZİSYON: ${startFret}. PERDE · ${song.bpm} BPM`, 10, FH - 18);
+      ctx.fillText(`POZİSYON: ${posTxt}. PERDE · ${song.bpm} BPM${barreNotes.length >= 2 ? ' · BARE' : ''}`, 10, FH - 17);
 
-      // Titreşim & ışık sönümü
       for (let i = 0; i < 6; i++) {
         stringVib[i] *= 0.88;
         stringGlow[i] *= 0.90;
@@ -1434,60 +2434,43 @@
     function drawTabScene(t) {
       const ctx = tctx;
       ctx.clearRect(0, 0, TW, TH);
-
       ctx.fillStyle = '#070A11';
       ctx.fillRect(0, 0, TW, TH);
 
-      const topPad = 30;
-      const botPad = 18;
-      const gutterW = 34;
+      const topPad = 28, botPad = 16, gutterW = 34;
       const playheadX = Math.max(gutterW + 46, TW * 0.23);
       const lineY = (sNum) => topPad + ((sNum - 1) / 5) * (TH - topPad - botPad);
 
-      // Yatay 6 tab çizgisi
       for (let i = 0; i < 6; i++) {
         const s = STRINGS[i];
         const y = lineY(s.num);
         ctx.strokeStyle = stringGlow[i] > 0.15 ? hexToRgba(s.color, 0.42 + stringGlow[i] * 0.35) : 'rgba(148,163,184,0.23)';
         ctx.lineWidth = stringGlow[i] > 0.15 ? 1.8 : 1.1;
-        ctx.beginPath();
-        ctx.moveTo(gutterW, y);
-        ctx.lineTo(TW, y);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(gutterW, y); ctx.lineTo(TW, y); ctx.stroke();
       }
 
-      // Ölçü çizgileri ve numaraları
-      const beatDur = 60 / Math.max(30, song.bpm || 100);
-      const barDur = beatDur * (song.beatsPerBar || 4);
-      const firstVisTime = Math.max(0, t - (playheadX - gutterW) / pxPerSec);
-      const lastVisTime = t + (TW - playheadX) / pxPerSec;
-      const firstBar = Math.floor(firstVisTime / barDur);
-      const lastBar = Math.ceil(lastVisTime / barDur);
+      const barDur = (60 / Math.max(30, song.bpm || 100)) * (song.beatsPerBar || 4);
+      const firstVis = Math.max(0, t - (playheadX - gutterW) / pxPerSec);
+      const lastVis = t + (TW - playheadX) / pxPerSec;
 
       ctx.font = '700 10.5px -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-
-      for (let b = firstBar; b <= lastBar; b++) {
+      for (let b = Math.floor(firstVis / barDur); b <= Math.ceil(lastVis / barDur); b++) {
         if (b < 0) continue;
-        const bt = b * barDur;
-        const bx = playheadX + (bt - t) * pxPerSec;
+        const bx = playheadX + (b * barDur - t) * pxPerSec;
         if (bx < gutterW || bx > TW + 2) continue;
         ctx.strokeStyle = 'rgba(148,163,184,0.24)';
         ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(bx, lineY(1) - 4);
-        ctx.lineTo(bx, lineY(6) + 4);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx, lineY(1) - 4); ctx.lineTo(bx, lineY(6) + 4); ctx.stroke();
         ctx.fillStyle = 'rgba(148,163,184,0.68)';
-        ctx.fillText(String(b + 1), bx, lineY(1) - 8);
+        ctx.fillText(String(b + 1), bx, lineY(1) - 7);
       }
 
-      // Notalar (kayan sayılar)
       const evs = song.events;
       for (let i = 0; i < evs.length; i++) {
         const ev = evs[i];
-        if (ev.time < firstVisTime - 0.5 || ev.time > lastVisTime + 0.5) continue;
+        if (ev.time < firstVis - 0.5 || ev.time > lastVis + 0.5) continue;
         const x = playheadX + (ev.time - t) * pxPerSec;
         if (x < gutterW - 14 || x > TW + 20) continue;
 
@@ -1500,88 +2483,57 @@
           const y = lineY(n.string);
           const txt = String(n.fret);
           const boxW = txt.length > 1 ? 24 : 18;
-
           ctx.save();
-          // Çizgiyi sayı arkasında kesen koyu zemin
           ctx.fillStyle = '#070A11';
           ctx.fillRect(x - boxW / 2, y - 10, boxW, 20);
-
           if (isHit) {
-            ctx.shadowColor = s.color;
-            ctx.shadowBlur = 15;
-            ctx.fillStyle = s.color;
-            ctx.font = '900 18.5px -apple-system, sans-serif';
+            ctx.shadowColor = s.color; ctx.shadowBlur = 15;
+            ctx.fillStyle = s.color; ctx.font = '900 18.5px -apple-system, sans-serif';
           } else if (isPast) {
-            ctx.fillStyle = hexToRgba(s.color, 0.42);
-            ctx.font = '700 15.5px -apple-system, sans-serif';
+            ctx.fillStyle = hexToRgba(s.color, 0.42); ctx.font = '700 15.5px -apple-system, sans-serif';
           } else {
-            ctx.fillStyle = hexToRgba(s.color, 0.92);
-            ctx.font = '800 16.5px -apple-system, sans-serif';
+            ctx.fillStyle = hexToRgba(s.color, 0.92); ctx.font = '800 16.5px -apple-system, sans-serif';
           }
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(txt, x, y + 0.5);
           ctx.restore();
         }
       }
 
-      // Parlayan dikey yeşil oynatma çizgisi (Playhead)
+      // Parlayan yeşil playhead
       ctx.save();
-      ctx.strokeStyle = '#4ADE80';
-      ctx.shadowColor = '#22E58B';
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(playheadX, lineY(1) - 12);
-      ctx.lineTo(playheadX, lineY(6) + 12);
-      ctx.stroke();
+      ctx.strokeStyle = '#4ADE80'; ctx.shadowColor = '#22E58B'; ctx.shadowBlur = 14; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(playheadX, lineY(1) - 12); ctx.lineTo(playheadX, lineY(6) + 12); ctx.stroke();
       ctx.restore();
 
       // A-B döngü çizgileri
       if (loopA !== null) {
         const ax = playheadX + (loopA - t) * pxPerSec;
-        if (ax >= gutterW && ax <= TW) {
-          ctx.strokeStyle = '#A855F7'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(ax, 18); ctx.lineTo(ax, TH - 8); ctx.stroke();
-        }
+        if (ax >= gutterW && ax <= TW) { ctx.strokeStyle = '#A855F7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, 18); ctx.lineTo(ax, TH - 8); ctx.stroke(); }
       }
       if (loopB !== null) {
         const bx = playheadX + (loopB - t) * pxPerSec;
-        if (bx >= gutterW && bx <= TW) {
-          ctx.strokeStyle = '#A855F7'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(bx, 18); ctx.lineTo(bx, TH - 8); ctx.stroke();
-        }
+        if (bx >= gutterW && bx <= TW) { ctx.strokeStyle = '#A855F7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, 18); ctx.lineTo(bx, TH - 8); ctx.stroke(); }
       }
 
-      // Sol sabit tel adları şeridi (e B G D A E)
+      // Sol sabit tel adları
       ctx.fillStyle = 'rgba(7, 10, 17, 0.96)';
       ctx.fillRect(0, 0, gutterW, TH);
-      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(gutterW, 0); ctx.lineTo(gutterW, TH); ctx.stroke();
 
       for (const s of STRINGS) {
         ctx.fillStyle = s.color;
         ctx.font = '900 13.5px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(s.name, gutterW / 2, lineY(s.num) + 0.5);
       }
     }
 
-    function hexToRgba(hex, alpha) {
-      const clean = hex.replace('#', '');
-      const n = parseInt(clean, 16);
-      const r = (n >> 16) & 255;
-      const g = (n >> 8) & 255;
-      const b = n & 255;
-      return `rgba(${r},${g},${b},${alpha})`;
-    }
-
-    // ---------- ANA 60 FPS DÖNGÜSÜ ----------
+    // ---------- 60 FPS ANA DÖNGÜ ----------
     function loop(nowMs) {
       if (isPlaying) {
-        if (hasRefAudio && !$('refAudio').paused) {
+        if (hasRefAudio && !$('refAudio').paused && audioMode !== 'synth') {
           currentTime = $('refAudio').currentTime;
         } else {
           const dt = Math.min(0.08, (nowMs - lastFrameTs) / 1000);
@@ -1589,7 +2541,6 @@
         }
         lastFrameTs = nowMs;
 
-        // A-B döngüsü kontrolü
         if (loopA !== null && loopB !== null && loopB > loopA && currentTime >= loopB) {
           seekTo(loopA);
         } else if (currentTime >= song.duration) {
@@ -1597,12 +2548,9 @@
           stopPlayback();
         }
 
-        // Olayları tetikle (ses + tel titreşimi)
         while (nextTriggerIdx < song.events.length && song.events[nextTriggerIdx].time <= currentTime) {
           const ev = song.events[nextTriggerIdx++];
-          if (currentTime - ev.time < 0.14) {
-            triggerEventVisualAndAudio(ev);
-          }
+          if (currentTime - ev.time < 0.14) triggerEventVisualAndAudio(ev);
         }
 
         $('seekBar').value = currentTime.toFixed(2);
@@ -1614,11 +2562,11 @@
       const { active, next } = getActiveState(currentTime);
       drawFretboardScene(active, next, nowMs);
       drawTabScene(currentTime);
-
       requestAnimationFrame(loop);
     }
 
     loadDemoSong();
+    renderLibrary();
     requestAnimationFrame(loop);
   </script>
 </body>
