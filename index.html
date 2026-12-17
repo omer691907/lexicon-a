@@ -3,159 +3,275 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0F1117" />
+  <meta name="theme-color" content="#05070C" />
   <link rel="manifest" href="./manifest.json" />
   <title>TabLens Studio</title>
   <style>
     :root {
-      --bg: #0F1117; --card: #161B26; --border: #262E40;
-      --text: #F8FAFC; --muted: #94A3B8;
-      --green: #10B981; --blue: #38BDF8; --purple: #8B5CF6; --red: #EF4444;
+      --bg: #05070C;
+      --panel: #0D121D;
+      --border: #1E2738;
+      --text: #F1F5F9;
+      --muted: #8B9BB4;
+      --green: #22E58B;
+      --blue: #38BDF8;
+      --purple: #B06CFF;
+      --orange: #FF9838;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     body {
-      margin: 0; padding: 14px 14px 48px;
-      background: var(--bg); color: var(--text);
+      margin: 0;
+      padding: 10px 10px 32px;
+      background: radial-gradient(circle at 50% 0%, #101727 0%, #05070C 60%);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
     }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-    .header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
-    .badge {
-      font-size: 11px; background: #1E293B; color: var(--green);
-      padding: 4px 9px; border-radius: 99px; font-weight: 700;
-      max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
     }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
-    .api-row { display: flex; gap: 8px; }
-    .model-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-    .model-row label { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
-    input[type="password"], select {
-      flex: 1; min-width: 0; background: #0B0E14; border: 1px solid var(--border); color: var(--text);
-      padding: 10px 12px; border-radius: 10px; font-size: 13px; outline: none;
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .song-tag {
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(34, 229, 139, 0.12);
+      border: 1px solid rgba(34, 229, 139, 0.3);
+      padding: 3px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
     }
-    input:focus, select:focus { border-color: var(--blue); }
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
-    button, .file-label {
-      flex: 1; border: none; border-radius: 10px; padding: 12px;
-      font-size: 13px; font-weight: 700; cursor: pointer; text-align: center;
-      display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+    .stage {
+      background: #070A11;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      margin-bottom: 10px;
     }
-    .btn-sec { background: #1E293B; color: var(--text); }
-    .btn-pri { background: var(--green); color: #052E16; }
-    .btn-pri:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-save { flex: 0 0 auto; padding: 0 14px; background: #1E293B; color: var(--blue); }
-    #fileInput { display: none; }
+    #fretCanvas {
+      display: block;
+      width: 100%;
+      height: 270px;
+    }
+    .stage-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #26334A, transparent);
+    }
+    #tabCanvas {
+      display: block;
+      width: 100%;
+      height: 205px;
+      touch-action: none;
+      cursor: grab;
+    }
+    #tabCanvas:active { cursor: grabbing; }
 
-    .status {
-      display: none; align-items: flex-start; gap: 10px; padding: 11px 12px;
-      border-radius: 10px; background: #132030; border: 1px solid #1E3A5F;
-      color: var(--blue); font-size: 13px; margin-bottom: 12px; line-height: 1.45;
-      word-break: break-word;
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
     }
-    .status.error { background: #2B1418; border-color: #7F1D1D; color: #FCA5A5; }
-    .status.ok { background: #0F2922; border-color: #065F46; color: #6EE7B7; }
-    .spinner {
-      flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px;
-      border: 2px solid rgba(56,189,248,0.25); border-top-color: var(--blue);
-      border-radius: 50%; animation: spin 0.8s linear infinite;
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    video { width: 100%; max-height: 270px; background: #000; border-radius: 10px; display: block; }
-    .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    button, .file-btn {
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: #1A2334;
+      color: var(--text);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active, .file-btn:active { transform: scale(0.97); }
+    .btn-play {
+      flex: 1.2;
+      background: linear-gradient(135deg, #10B981, #22E58B);
+      color: #032215;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .btn-play.playing {
+      background: linear-gradient(135deg, #F59E0B, #FBBF24);
+      color: #2A1602;
+    }
+    .btn-icon { flex: 0 0 auto; padding: 10px 12px; }
+    .time-txt {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 78px;
+      text-align: right;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #22E58B;
+      height: 6px;
+      margin: 2px 0 8px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
     .chip {
-      flex: 0 0 auto; padding: 7px 11px; border-radius: 8px; font-size: 12px;
-      background: #1E293B; color: var(--text); font-weight: 700;
+      padding: 6px 9px;
+      font-size: 11px;
+      border-radius: 8px;
+      background: #172031;
+      color: #CBD5E1;
+      font-weight: 700;
     }
-    .chip.active { background: #0284C7; }
-    .chip.loop { background: var(--purple); }
-
-    .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
-    .fret-scroll { overflow-x: auto; padding-bottom: 6px; }
-    .board { display: inline-block; background: #1C2230; border-radius: 10px; padding: 8px 10px 8px 4px; }
-    .f-row { display: flex; align-items: center; }
-    .s-lbl { width: 26px; text-align: center; font-size: 12px; font-weight: 800; color: #CBD5E1; }
-    .f-hdr { width: 40px; text-align: center; font-size: 10px; color: #64748B; padding-bottom: 4px; }
-    .f-hdr.mark { color: var(--blue); font-weight: 800; }
-    .cell {
-      width: 40px; height: 30px; position: relative;
-      display: flex; align-items: center; justify-content: center;
-      border-right: 1px solid #334155;
+    .chip.active { background: #0284C7; color: #FFFFFF; }
+    .chip.loop { background: #7C3AED; color: #FFFFFF; }
+    .chip.ok { background: rgba(34,229,139,0.16); color: #22E58B; border: 1px solid rgba(34,229,139,0.35); }
+    .row-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-    .cell.nut { border-right: 3px solid #E2E8F0; background: #131722; }
-    .wire { position: absolute; left: 0; right: 0; background: #64748B; z-index: 1; }
-    .dot {
-      width: 24px; height: 24px; border-radius: 50%; z-index: 2;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 800;
+    .row-grid input[type="file"] { display: none; }
+    .midi-opts {
+      display: none;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
-    .dot.active { background: var(--green); color: #052E16; box-shadow: 0 0 10px rgba(16,185,129,0.65); }
-    .dot.next { border: 2px solid var(--blue); background: rgba(56,189,248,0.15); color: var(--blue); }
-
-    .steps { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; }
-    .step-pill {
-      flex: 0 0 auto; background: #0B0E14; border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 9px; font-size: 11px; color: var(--muted); cursor: pointer;
+    .midi-opts.show { display: flex; }
+    select {
+      flex: 1;
+      min-width: 140px;
+      background: #070A11;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
     }
-    .step-pill.active { border-color: var(--green); background: rgba(16,185,129,0.14); color: var(--text); }
-    .step-pill b { color: var(--text); display: block; font-size: 12px; }
-    .hidden { display: none !important; }
+    .msg {
+      display: none;
+      font-size: 12px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #122033;
+      color: #7DD3FC;
+      border: 1px solid #1E3A5F;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .msg.err { background: #2D1216; color: #FCA5A5; border-color: #7F1D1D; }
+    .msg.ok { background: #0B2A1E; color: #6EE7B7; border-color: #065F46; }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>TabLens Studio</h1>
-    <span class="badge" id="modelBadge">Hazır</span>
+  <div class="topbar">
+    <div class="brand">
+      <h1>TabLens Studio</h1>
+    </div>
+    <span class="song-tag" id="songTag">Demo · Arpej</span>
+  </div>
+
+  <div class="msg" id="msgBox"></div>
+
+  <div class="stage">
+    <canvas id="fretCanvas"></canvas>
+    <div class="stage-divider"></div>
+    <canvas id="tabCanvas"></canvas>
   </div>
 
   <div class="card">
-    <div class="api-row">
-      <input type="password" id="apiKey" placeholder="API Anahtarı (AQ.... veya AIza...)" />
-      <button class="btn-save" id="saveKeyBtn">Kaydet</button>
+    <div class="transport">
+      <button class="btn-icon" id="restartBtn" title="Başa al">⏮</button>
+      <button class="btn-play" id="playBtn">▶ Oynat</button>
+      <button class="btn-icon" id="muteBtn" title="Gitar sesi">🔊</button>
+      <span class="time-txt" id="timeTxt">00:00 / 00:00</span>
     </div>
-    <div class="model-row">
-      <label for="modelSelect">Model:</label>
-      <select id="modelSelect">
-        <option value="gemini-3.7-flash">gemini-3.7-flash</option>
-        <option value="gemini-3.5-flash">gemini-3.5-flash</option>
-        <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
-        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-      </select>
-    </div>
-    <div class="btn-row">
-      <label class="file-label btn-sec" for="fileInput">Video Seç</label>
-      <input type="file" id="fileInput" accept="video/*" />
-      <button class="btn-pri" id="analyzeBtn" disabled>Tab Çıkar (AI)</button>
-    </div>
-  </div>
-
-  <div class="status" id="statusBox">
-    <div class="spinner" id="spinner"></div>
-    <span id="statusText">Hazırlanıyor...</span>
-  </div>
-
-  <div class="card hidden" id="videoCard">
-    <video id="player" controls playsinline></video>
-    <div class="controls">
+    <input type="range" id="seekBar" min="0" max="100" step="0.01" value="0" />
+    <div class="chips">
+      <button class="chip" data-rate="0.25">0.25x</button>
       <button class="chip" data-rate="0.5">0.5x</button>
       <button class="chip" data-rate="0.75">0.75x</button>
       <button class="chip active" data-rate="1">1.0x</button>
-      <button class="chip" id="loopABtn">A: Ayarla</button>
-      <button class="chip" id="loopBBtn">B: Ayarla</button>
-      <button class="chip hidden" id="clearLoopBtn">Sıfırla</button>
+      <button class="chip" data-rate="1.25">1.25x</button>
+      <button class="chip" id="loopABtn">A</button>
+      <button class="chip" id="loopBBtn">B</button>
+      <button class="chip" id="loopClearBtn" style="display:none;">× Döngü</button>
+      <button class="chip ok" id="flipBtn">1.Perde: Sağ</button>
     </div>
   </div>
 
-  <div class="card hidden" id="resultCard">
-    <div class="meta">
-      <span id="metaBpm">Tempo: -</span>
-      <span id="metaTuning">Akort: -</span>
-      <span id="metaCount">0 Adım</span>
+  <div class="card">
+    <div class="row-grid">
+      <label class="file-btn" for="songFile">MIDI / JSON Yükle</label>
+      <input type="file" id="songFile" accept=".mid,.midi,.json,audio/midi,audio/x-midi,application/json" />
+      <label class="file-btn" for="audioFile">Orijinal MP3 Ekle</label>
+      <input type="file" id="audioFile" accept="audio/*" />
     </div>
-    <div class="fret-scroll" id="fretScroll"><div class="board" id="fretboard"></div></div>
-    <div class="steps" id="stepsList"></div>
+    <div class="chips">
+      <button class="chip" id="demoBtn">Demo Arpeji Yükle</button>
+      <button class="chip" id="clearAudioBtn" style="display:none;">MP3 Kaldır</button>
+    </div>
+    <div class="midi-opts" id="midiOpts">
+      <select id="trackSelect"></select>
+      <button class="chip" id="octDownBtn">-1 Okt</button>
+      <span id="octTxt" style="font-size:11px;color:#CBD5E1;font-weight:700;">0</span>
+      <button class="chip" id="octUpBtn">+1 Okt</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:#22E5A1"></i>e</span>
+      <span><i style="background:#B06CFF"></i>B</span>
+      <span><i style="background:#FF9838"></i>G</span>
+      <span><i style="background:#4ADE80"></i>D</span>
+      <span><i style="background:#38BDF8"></i>A</span>
+      <span><i style="background:#2DD4BF"></i>E</span>
+      <span style="margin-left:auto;">Tabı kaydırarak ileri/geri sar</span>
+    </div>
+    <div class="hint">
+      Herhangi bir şarkıyı birebir doğru görmek için şarkının <b>.mid</b> dosyasını seç; uygulama otomatik olarak gitar tel, perde ve <b>1–4 parmak</b> yerleşimini hesaplar. MP3 şarkıyı da eklersen tabın arkasında senkron çalar.
+    </div>
   </div>
+
+  <audio id="refAudio" preload="auto"></audio>
 
   <script>
     if ('serviceWorker' in navigator) {
@@ -163,394 +279,1347 @@
     }
 
     const $ = (id) => document.getElementById(id);
-    const apiKeyInput = $('apiKey');
-    const modelSelect = $('modelSelect');
-    const modelBadge = $('modelBadge');
-    const fileInput = $('fileInput');
-    const analyzeBtn = $('analyzeBtn');
-    const player = $('player');
 
-    let currentFile = null;
-    let currentObjectUrl = null;
-    let analysis = null;
+    // 6 tel tanımları (1 = ince e üstte, 6 = kalın E altta)
+    const STRINGS = [
+      { num: 1, name: 'e', midi: 64, color: '#22E5A1', thick: 1.4 },
+      { num: 2, name: 'B', midi: 59, color: '#B06CFF', thick: 1.8 },
+      { num: 3, name: 'G', midi: 55, color: '#FF9838', thick: 2.2 },
+      { num: 4, name: 'D', midi: 50, color: '#4ADE80', thick: 2.8 },
+      { num: 5, name: 'A', midi: 45, color: '#38BDF8', thick: 3.4 },
+      { num: 6, name: 'E', midi: 40, color: '#2DD4BF', thick: 4.1 }
+    ];
+    const stringByNum = (n) => STRINGS[Math.min(5, Math.max(0, n - 1))];
+    const MARKERS = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21]);
+
+    // Durum
+    let song = { title: 'Demo · Arpej', bpm: 96, beatsPerBar: 4, duration: 20, events: [] };
+    let isPlaying = false;
+    let currentTime = 0;
+    let playbackRate = 1.0;
+    let nutOnRight = true; // Videodaki gibi 1. perde sağda başlar
+    let muted = false;
     let loopA = null, loopB = null;
-    let currentRate = 1.0;
-    let lastActiveIdx = -99;
-    let lastTrackedTime = -1;
-    let activeRoute = localStorage.getItem('tablens_route') || '';
+    let lastFrameTs = 0;
+    let nextTriggerIdx = 0;
+    let parsedMidi = null;
+    let selectedTrackIdx = 0;
+    let octaveShift = 0;
+    let refAudioUrl = null;
+    let hasRefAudio = false;
 
-    function buildEndpoint(route, modelId, key) {
-      const m = encodeURIComponent(modelId);
-      const k = encodeURIComponent(key);
-      if (route === 'vertex-v1') {
-        return `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${k}`;
+    // Canlı el animasyonu yumuşatma durumu
+    let animHandAnchor = 1;
+    const fingerAnim = [1, 2, 3, 4].map(() => ({
+      x: 0, y: 0, glow: 0, color: '#94A3B8', press: 0, initialized: false
+    }));
+    const stringVib = [0, 0, 0, 0, 0, 0];
+    const stringGlow = [0, 0, 0, 0, 0, 0];
+    const stringGlowCol = STRINGS.map((s) => s.color);
+    let openPulse = [0, 0, 0, 0, 0, 0];
+
+    function showMsg(txt, type = 'info') {
+      const box = $('msgBox');
+      box.style.display = 'block';
+      box.className = 'msg' + (type === 'err' ? ' err' : type === 'ok' ? ' ok' : '');
+      box.textContent = txt;
+      if (type !== 'err') {
+        clearTimeout(showMsg._t);
+        showMsg._t = setTimeout(() => { box.style.display = 'none'; }, 4200);
       }
-      if (route === 'vertex-v1beta1') {
-        return `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${m}:generateContent?key=${k}`;
-      }
-      return `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${k}`;
     }
 
-    function updateBadge() {
-      const tag = activeRoute.startsWith('vertex') ? 'Vertex · ' : (activeRoute ? 'Gemini · ' : '');
-      modelBadge.textContent = tag + modelSelect.value;
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     }
 
-    modelSelect.onchange = () => {
-      localStorage.setItem('tablens_model', modelSelect.value);
-      updateBadge();
-    };
+    // ---------- WEB AUDIO: KARPLUS-STRONG NAYLON GİTAR SENTEZİ ----------
+    let audioCtx = null;
+    const bufferCache = new Map();
 
-    function showStatus(msg, type = 'info') {
-      $('statusBox').style.display = 'flex';
-      $('statusBox').className = type === 'error' ? 'status error' : (type === 'ok' ? 'status ok' : 'status');
-      $('spinner').style.display = type === 'info' ? 'block' : 'none';
-      $('statusText').textContent = msg;
-    }
-    function hideStatus() { $('statusBox').style.display = 'none'; }
-
-    function translateGoogleError(status, rawMsg) {
-      const msg = (rawMsg || '').toLowerCase();
-      if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
-        return 'API anahtarı geçersiz. Kopyalarken başında/sonunda boşluk kalmadığından emin ol.';
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
-      if (msg.includes('has not been used in project') || msg.includes('is disabled')) {
-        return 'Bu AQ. anahtarının bağlı olduğu Google Cloud projesinde Vertex AI API kapalı. Google Cloud Console üzerinden Vertex AI API\'yi etkinleştir veya aistudio.google.com/apikey adresinden ücretsiz AIza anahtarı al.';
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
       }
-      if (msg.includes('referrer') || msg.includes('ip address') || status === 403) {
-        return `Yetki hatası (403): ${rawMsg || 'Anahtar kısıtlaması veya faturalandırma/API izni eksik.'}`;
-      }
-      if (status === 429 || msg.includes('quota') || msg.includes('resource_exhausted')) {
-        return 'Kota sınırı aşıldı (429). Biraz bekleyip tekrar dene.';
-      }
-      return `Sunucu Hatası (${status}): ${rawMsg || 'Bilinmeyen hata'}`;
     }
 
-    // Çalışan sunucu (Vertex vs AI Studio) ve çalışan modeli otomatik tespit et
-    async function discoverWorkingSetup(key) {
-      const models = [
-        modelSelect.value,
-        ...Array.from(modelSelect.options).map((o) => o.value).filter((m) => m !== modelSelect.value)
-      ];
-      const routes = key.startsWith('AQ.')
-        ? ['vertex-v1', 'vertex-v1beta1', 'studio-v1beta']
-        : ['studio-v1beta', 'vertex-v1', 'vertex-v1beta1'];
+    function midiToFreq(m) {
+      return 440 * Math.pow(2, (m - 69) / 12);
+    }
 
-      let lastErr = { status: 0, message: '' };
+    function getPluckBuffer(midiPitch) {
+      if (bufferCache.has(midiPitch)) return bufferCache.get(midiPitch);
+      const sr = audioCtx.sampleRate;
+      const freq = midiToFreq(midiPitch);
+      const dur = 2.6;
+      const total = Math.floor(sr * dur);
+      const buf = audioCtx.createBuffer(1, total, sr);
+      const out = buf.getChannelData(0);
+      const N = Math.max(2, Math.round(sr / freq));
+      const line = new Float32Array(N);
 
-      for (const route of routes) {
-        for (const model of models) {
-          try {
-            const res = await fetch(buildEndpoint(route, model, key), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: '1' }] }],
-                generationConfig: { maxOutputTokens: 2 }
-              })
-            });
+      // Yumuşak naylon tel uyarımı
+      let prev = 0;
+      for (let i = 0; i < N; i++) {
+        const white = Math.random() * 2 - 1;
+        prev = prev * 0.62 + white * 0.38;
+        line[i] = prev;
+      }
 
-            if (res.ok) {
-              activeRoute = route;
-              modelSelect.value = model;
-              localStorage.setItem('tablens_route', route);
-              localStorage.setItem('tablens_model', model);
-              updateBadge();
-              return { ok: true, route, model };
+      const decay = Math.min(0.9965, Math.max(0.986, Math.pow(0.001, 1 / (freq * 3.6))));
+      const atkSamples = Math.floor(sr * 0.003);
+      const relSamples = Math.floor(sr * 0.08);
+      let idx = 0;
+
+      for (let i = 0; i < total; i++) {
+        const sample = line[idx];
+        const nextIdx = (idx + 1) % N;
+        line[idx] = (sample + line[nextIdx]) * 0.5 * decay;
+        idx = nextIdx;
+        let env = 1;
+        if (i < atkSamples) env = i / atkSamples;
+        else if (i > total - relSamples) env = (total - i) / relSamples;
+        out[i] = sample * env * 0.58;
+      }
+
+      bufferCache.set(midiPitch, buf);
+      return buf;
+    }
+
+    function playNoteSound(note, vel = 0.85) {
+      if (muted || !audioCtx || hasRefAudio) return;
+      const sObj = stringByNum(note.string);
+      const midiPitch = sObj.midi + note.fret;
+      try {
+        const src = audioCtx.createBufferSource();
+        src.buffer = getPluckBuffer(midiPitch);
+        const gain = audioCtx.createGain();
+        gain.gain.value = Math.min(0.9, Math.max(0.2, vel));
+        src.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start();
+      } catch (e) {}
+    }
+
+    function triggerEventVisualAndAudio(ev) {
+      for (const n of ev.notes) {
+        const si = n.string - 1;
+        if (si >= 0 && si < 6) {
+          stringVib[si] = 1.0;
+          stringGlow[si] = 1.0;
+          stringGlowCol[si] = stringByNum(n.string).color;
+          if (n.fret === 0) openPulse[si] = 1.0;
+        }
+        playNoteSound(n, ev.vel || 0.85);
+      }
+    }
+
+    // ---------- OTOMATİK GİTAR TEL / PERDE / PARMAK (1–4) ÇÖZÜCÜ ----------
+    function assignFingersToNotes(notes, handBase) {
+      const fretted = notes.filter((n) => n.fret > 0);
+      if (!fretted.length) return notes.map((n) => ({ ...n, finger: 0 }));
+
+      const minF = Math.min(...fretted.map((n) => n.fret));
+      const maxF = Math.max(...fretted.map((n) => n.fret));
+      let base = handBase;
+      if (maxF <= 4 && minF <= 3) base = 1;
+      else if (minF < base || maxF > base + 3) base = minF;
+
+      // Aynı perdedeki notalarda kalın tel daha küçük parmak alır (ör. E majör: A2->2, D2->3)
+      const sorted = [...fretted].sort((a, b) => a.fret - b.fret || b.string - a.string);
+      const used = new Set();
+      const map = new Map();
+
+      for (const n of sorted) {
+        let f = Math.min(4, Math.max(1, n.fret - base + 1));
+        while (used.has(f) && f < 4) f++;
+        while (used.has(f) && f > 1) f--;
+        used.add(f);
+        map.set(`${n.string}:${n.fret}`, f);
+      }
+
+      return notes.map((n) => ({
+        ...n,
+        finger: n.fret === 0 ? 0 : (map.get(`${n.string}:${n.fret}`) || 1)
+      }));
+    }
+
+    function candidatePositions(midi) {
+      const out = [];
+      for (const s of STRINGS) {
+        const fret = midi - s.midi;
+        if (fret >= 0 && fret <= 22) out.push({ string: s.num, fret });
+      }
+      return out;
+    }
+
+    function buildChordCombos(pitches) {
+      const uniq = [...new Set(pitches)].sort((a, b) => a - b);
+      const candsList = uniq.map(candidatePositions).filter((c) => c.length > 0);
+      if (!candsList.length) return [];
+
+      // 4 notaya kadar tüm geçerli çalınabilir dizilimleri üret
+      if (candsList.length <= 4) {
+        const results = [];
+        function dfs(i, usedStr, acc) {
+          if (results.length >= 60) return;
+          if (i === candsList.length) {
+            const fretted = acc.filter((x) => x.fret > 0).map((x) => x.fret);
+            const span = fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
+            if (span <= 4) results.push({ notes: acc.slice(), span });
+            return;
+          }
+          for (const opt of candsList[i]) {
+            if (usedStr.has(opt.string)) continue;
+            usedStr.add(opt.string);
+            acc.push(opt);
+            dfs(i + 1, usedStr, acc);
+            acc.pop();
+            usedStr.delete(opt.string);
+          }
+        }
+        dfs(0, new Set(), []);
+        if (results.length) return results;
+      }
+
+      // Çok sesli (5-6 notalı) akorlar veya geniş aralıklar için açgözlü atama
+      const used = new Set();
+      const acc = [];
+      for (const opts of candsList) {
+        const pick = opts
+          .filter((o) => !used.has(o.string))
+          .sort((a, b) => a.fret - b.fret)[0];
+        if (pick) {
+          used.add(pick.string);
+          acc.push(pick);
+        }
+      }
+      const fretted = acc.filter((x) => x.fret > 0).map((x) => x.fret);
+      const span = fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
+      return acc.length ? [{ notes: acc, span }] : [];
+    }
+
+    function solveGuitarFingering(rawNotes, shiftSemi = 0) {
+      if (!rawNotes.length) return [];
+
+      // Notaları gitar aralığına (40-84) otomatik getir
+      const shifted = rawNotes.map((n) => {
+        let m = n.midi + shiftSemi;
+        while (m < 40) m += 12;
+        while (m > 84) m -= 12;
+        return { ...n, midi: m };
+      }).sort((a, b) => a.time - b.time);
+
+      // Eş zamanlı notaları (35 ms pencere) tek olayda grupla
+      const groups = [];
+      for (const n of shifted) {
+        const last = groups[groups.length - 1];
+        if (last && Math.abs(n.time - last.time) <= 0.035) {
+          last.items.push(n);
+          last.dur = Math.max(last.dur, n.dur);
+          last.vel = Math.max(last.vel, n.vel);
+        } else {
+          groups.push({ time: n.time, dur: n.dur, vel: n.vel, items: [n] });
+        }
+      }
+
+      // Viterbi DP ile en az el hareketli çalınabilir dizilimi seç
+      const statesPerStep = groups.map((g) => {
+        const combos = buildChordCombos(g.items.map((x) => x.midi));
+        return combos.map((c) => {
+          const fretted = c.notes.filter((x) => x.fret > 0).map((x) => x.fret);
+          const center = fretted.length ? fretted.reduce((a, b) => a + b, 0) / fretted.length : -1;
+          const openBonus = c.notes.filter((x) => x.fret === 0).length * -0.9;
+          const baseCost = (center > 0 ? center * 0.35 : 0) + c.span * 2.0 + openBonus;
+          return { ...c, center, baseCost };
+        });
+      });
+
+      const dp = [];
+      const back = [];
+
+      for (let i = 0; i < statesPerStep.length; i++) {
+        const curStates = statesPerStep[i];
+        dp[i] = new Float64Array(curStates.length);
+        back[i] = new Int32Array(curStates.length);
+
+        for (let j = 0; j < curStates.length; j++) {
+          const st = curStates[j];
+          if (i === 0) {
+            dp[i][j] = st.baseCost;
+            back[i][j] = -1;
+          } else {
+            let bestCost = Infinity;
+            let bestPrev = 0;
+            const prevStates = statesPerStep[i - 1];
+            for (let k = 0; k < prevStates.length; k++) {
+              const p = prevStates[k];
+              let trans = 0;
+              if (st.center > 0 && p.center > 0) {
+                trans = Math.abs(st.center - p.center) * 3.4;
+              }
+              const total = dp[i - 1][k] + trans + st.baseCost;
+              if (total < bestCost) {
+                bestCost = total;
+                bestPrev = k;
+              }
             }
-
-            const errData = await res.json().catch(() => ({}));
-            const errMsg = errData.error?.message || '';
-            lastErr = { status: res.status, message: errMsg };
-
-            // Eğer anahtar tamamen geçersizse veya bu sunucuda API kapalıysa diğer route'a geç
-            if (errMsg.toLowerCase().includes('api key not valid') || errMsg.toLowerCase().includes('disabled')) {
-              break;
-            }
-          } catch (netErr) {
-            lastErr = { status: 0, message: 'Ağ veya CORS engeli: ' + netErr.message };
-            break;
+            dp[i][j] = bestCost;
+            back[i][j] = bestPrev;
           }
         }
       }
 
-      return { ok: false, error: translateGoogleError(lastErr.status, lastErr.message) };
-    }
-
-    const savedKey = localStorage.getItem('tablens_api_key');
-    const savedModel = localStorage.getItem('tablens_model');
-    if (savedModel && Array.from(modelSelect.options).some((o) => o.value === savedModel)) {
-      modelSelect.value = savedModel;
-    }
-    if (savedKey) apiKeyInput.value = savedKey;
-    updateBadge();
-
-    $('saveKeyBtn').onclick = async () => {
-      const key = apiKeyInput.value.trim();
-      if (!key) return showStatus('Lütfen API anahtarını yapıştır.', 'error');
-      localStorage.setItem('tablens_api_key', key);
-      showStatus('Anahtar ve uyumlu model test ediliyor...', 'info');
-
-      const result = await discoverWorkingSetup(key);
-      if (result.ok) {
-        showStatus(`Bağlantı başarılı! (${result.route} · ${result.model})`, 'ok');
-      } else {
-        showStatus(result.error, 'error');
+      // Geri iz sürme
+      const chosen = new Array(groups.length);
+      let bestLast = 0;
+      const lastDp = dp[dp.length - 1];
+      for (let j = 1; j < lastDp.length; j++) {
+        if (lastDp[j] < lastDp[bestLast]) bestLast = j;
       }
-    };
+      for (let i = groups.length - 1; i >= 0; i--) {
+        chosen[i] = statesPerStep[i][bestLast];
+        bestLast = back[i][bestLast];
+      }
 
-    function applyPlaybackRate(rate) {
-      currentRate = rate;
-      player.preservesPitch = true;
-      player.webkitPreservesPitch = true;
-      player.mozPreservesPitch = true;
-      player.playbackRate = rate;
-    }
-    player.onloadedmetadata = () => applyPlaybackRate(currentRate);
-
-    function loadVideoFile(file) {
-      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-      currentFile = file;
-      currentObjectUrl = URL.createObjectURL(file);
-      player.src = currentObjectUrl;
-      $('videoCard').classList.remove('hidden');
-      $('resultCard').classList.add('hidden');
-      analyzeBtn.disabled = false;
-      analysis = null;
-      lastActiveIdx = -99;
-      lastTrackedTime = -1;
-      clearLoop();
-      hideStatus();
-    }
-
-    fileInput.onchange = (e) => {
-      if (e.target.files?.[0]) loadVideoFile(e.target.files[0]);
-    };
-
-    (async function checkSharedVideo() {
-      if (!location.search.includes('shared=1')) return;
-      try {
-        const cache = await caches.open('tablens-share-v1');
-        const res = await cache.match('./shared-video');
-        if (res) {
-          const blob = await res.blob();
-          const file = new File([blob], 'shared-video.mp4', { type: blob.type || 'video/mp4' });
-          loadVideoFile(file);
-          await cache.delete('./shared-video');
+      // Parmak numaralarını (1–4) ve el pozisyonunu hesapla
+      let handBase = 1;
+      return groups.map((g, i) => {
+        const rawAssign = chosen[i].notes;
+        const fretted = rawAssign.filter((n) => n.fret > 0).map((n) => n.fret);
+        if (fretted.length) {
+          const minF = Math.min(...fretted);
+          const maxF = Math.max(...fretted);
+          if (maxF <= 4) handBase = 1;
+          else if (minF < handBase || maxF > handBase + 3) handBase = minF;
         }
-        history.replaceState({}, '', './');
-      } catch (e) {}
-    })();
+        return {
+          time: g.time,
+          dur: Math.max(0.18, g.dur),
+          vel: g.vel,
+          handBase,
+          notes: assignFingersToNotes(rawAssign, handBase)
+        };
+      });
+    }
+
+    // ---------- SIFIR BAĞIMLILIKLI BINARY MIDI (.mid) AYRIŞTIRICI ----------
+    function parseMidi(buffer) {
+      const b = new Uint8Array(buffer);
+      const len = b.length;
+      const dec = new TextDecoder('utf-8', { fatal: false });
+      const str = (start, n) => dec.decode(b.slice(start, start + n));
+      const u16 = (i) => (b[i] << 8) | b[i + 1];
+      const u32 = (i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+
+      if (len < 14 || str(0, 4) !== 'MThd') {
+        throw new Error('Geçersiz MIDI dosyası (MThd başlığı bulunamadı).');
+      }
+
+      const hdrLen = u32(4);
+      const numTracks = u16(10);
+      const division = u16(12);
+      if (division & 0x8000) {
+        throw new Error('SMPTE zamanlamalı MIDI dosyaları desteklenmiyor.');
+      }
+
+      let pos = 8 + hdrLen;
+      const tempoChanges = [{ tick: 0, mpqn: 500000 }];
+      const timeSigs = [{ tick: 0, num: 4, den: 4 }];
+      const rawTracks = [];
+
+      for (let t = 0; t < numTracks && pos + 8 <= len; t++) {
+        const id = str(pos, 4);
+        const chunkLen = u32(pos + 4);
+        const end = Math.min(pos + 8 + chunkLen, len);
+        let p = pos + 8;
+        pos = end;
+
+        if (id !== 'MTrk') continue;
+
+        let tick = 0;
+        let runningStatus = 0;
+        let trackName = `Kanal ${rawTracks.length + 1}`;
+        const active = new Map();
+        const notes = [];
+        let hasDrum = false;
+
+        const readVLQ = () => {
+          let val = 0;
+          while (p < end) {
+            const byte = b[p++];
+            val = val * 128 + (byte & 0x7F);
+            if ((byte & 0x80) === 0) break;
+          }
+          return val;
+        };
+
+        while (p < end) {
+          tick += readVLQ();
+          if (p >= end) break;
+
+          let status = b[p];
+          if (status < 0x80) {
+            if (!runningStatus) { p++; continue; }
+            status = runningStatus;
+          } else {
+            p++;
+            if (status < 0xF0) runningStatus = status;
+          }
+
+          if (status === 0xFF) {
+            const metaType = b[p++];
+            const metaLen = readVLQ();
+            if (metaType === 0x51 && metaLen === 3 && p + 3 <= end) {
+              const mpqn = (b[p] << 16) | (b[p + 1] << 8) | b[p + 2];
+              tempoChanges.push({ tick, mpqn });
+            } else if (metaType === 0x03 && p + metaLen <= end) {
+              const nm = str(p, metaLen).trim();
+              if (nm) trackName = nm;
+            } else if (metaType === 0x58 && metaLen >= 2 && p + 2 <= end) {
+              timeSigs.push({ tick, num: b[p], den: 1 << b[p + 1] });
+            }
+            p += metaLen;
+          } else if (status === 0xF0 || status === 0xF7) {
+            const sxLen = readVLQ();
+            p += sxLen;
+          } else {
+            const type = status & 0xF0;
+            const ch = status & 0x0F;
+            if (type === 0x90 || type === 0x80) {
+              if (p + 2 > end) break;
+              const midi = b[p++];
+              const vel = b[p++];
+              if (ch === 9) hasDrum = true;
+              const key = `${ch}:${midi}`;
+              if (type === 0x90 && vel > 0) {
+                if (!active.has(key)) active.set(key, []);
+                active.get(key).push({ tick, midi, vel: vel / 127 });
+              } else {
+                const q = active.get(key);
+                if (q && q.length) {
+                  const st = q.shift();
+                  notes.push({ startTick: st.tick, endTick: Math.max(tick, st.tick + 1), midi: st.midi, vel: st.vel });
+                }
+              }
+            } else if (type === 0xA0 || type === 0xB0 || type === 0xE0) {
+              p += 2;
+            } else if (type === 0xC0 || type === 0xD0) {
+              p += 1;
+            }
+          }
+        }
+
+        // Açık kalan notaları kapat
+        for (const q of active.values()) {
+          for (const st of q) {
+            notes.push({ startTick: st.tick, endTick: st.tick + division, midi: st.midi, vel: st.vel });
+          }
+        }
+
+        if (notes.length > 0) {
+          rawTracks.push({
+            name: hasDrum ? `${trackName} (Davul)` : trackName,
+            hasDrum,
+            notes
+          });
+        }
+      }
+
+      if (!rawTracks.length) throw new Error('MIDI içinde nota bulunamadı.');
+
+      // Tempo haritası
+      tempoChanges.sort((a, b) => a.tick - b.tick);
+      const tempoMap = [];
+      let accSec = 0;
+      let prevTick = 0;
+      let prevMpqn = 500000;
+      for (const tc of tempoChanges) {
+        if (tc.tick === prevTick && tempoMap.length) {
+          tempoMap[tempoMap.length - 1].mpqn = tc.mpqn;
+          prevMpqn = tc.mpqn;
+          continue;
+        }
+        accSec += ((tc.tick - prevTick) / division) * (prevMpqn / 1e6);
+        tempoMap.push({ tick: tc.tick, sec: accSec, mpqn: tc.mpqn });
+        prevTick = tc.tick;
+        prevMpqn = tc.mpqn;
+      }
+
+      const tickToSec = (tk) => {
+        let entry = tempoMap[0];
+        for (let i = 1; i < tempoMap.length; i++) {
+          if (tempoMap[i].tick <= tk) entry = tempoMap[i];
+          else break;
+        }
+        return entry.sec + ((tk - entry.tick) / division) * (entry.mpqn / 1e6);
+      };
+
+      const avgBpm = Math.round(60e6 / (tempoMap[0]?.mpqn || 500000));
+      const beatsPerBar = timeSigs[0]?.num || 4;
+
+      const tracks = rawTracks.map((tr) => ({
+        name: tr.name,
+        hasDrum: tr.hasDrum,
+        notes: tr.notes.map((n) => ({
+          time: tickToSec(n.startTick),
+          dur: Math.max(0.12, tickToSec(n.endTick) - tickToSec(n.startTick)),
+          midi: n.midi,
+          vel: n.vel
+        }))
+      }));
+
+      return { tracks, bpm: avgBpm || 120, beatsPerBar };
+    }
+
+    function applyMidiTrack(idx, shift = octaveShift) {
+      if (!parsedMidi) return;
+      const tr = parsedMidi.tracks[idx];
+      if (!tr) return;
+      selectedTrackIdx = idx;
+      octaveShift = shift;
+      $('octTxt').textContent = shift > 0 ? `+${shift / 12}` : `${shift / 12}`;
+      const events = solveGuitarFingering(tr.notes, shift);
+      const last = events[events.length - 1];
+      const duration = last ? last.time + last.dur + 1.5 : 5;
+      song = {
+        title: tr.name,
+        bpm: parsedMidi.bpm,
+        beatsPerBar: parsedMidi.beatsPerBar,
+        duration,
+        events
+      };
+      $('songTag').textContent = song.title;
+      resetTransport();
+      showMsg(`"${tr.name}" yüklendi (${events.length} adım, ${song.bpm} BPM).`, 'ok');
+    }
+
+    // ---------- HAZIR DEMO (KLASİK FİNGERSTYLE ARPEJ) ----------
+    function loadDemoSong() {
+      parsedMidi = null;
+      $('midiOpts').classList.remove('show');
+      const bpm = 96;
+      const beat = 60 / bpm;
+      const eighth = beat / 2;
+
+      const bars = [
+        // 1: Am
+        [[5,0], [2,1], [1,0], [3,2], [4,2], [2,1], [1,0], [2,1]],
+        // 2: E
+        [[6,0], [2,0], [1,0], [3,1], [4,2], [5,2], [3,1], [2,0]],
+        // 3: Am geçiş
+        [[5,0], [1,0], [2,1], [3,2], [2,3], [1,0], [2,1], [3,2]],
+        // 4: Dm
+        [[4,0], [3,2], [2,3], [1,1], [2,3], [3,2], [1,0], [2,1]],
+        // 5: E majör akor + tırmanış (parmak 4 dahil)
+        [[[5,2], [4,2], [3,1], [2,0], [1,0]], null, null, null, [2,0], [2,1], [2,3], [2,4]],
+        // 6: Am melodi
+        [[1,1], [1,0], [2,3], [2,1], [3,2], [4,2], [5,3], [4,2]],
+        // 7: Fmaj7 -> E
+        [[[4,3], [3,2], [2,1], [1,0]], null, null, null, [3,1], [4,2], [5,2], [2,0]],
+        // 8: Final E majör akor
+        [[[6,0], [5,2], [4,2], [3,1], [2,0], [1,0]], null, null, null, null, null, null, null]
+      ];
+
+      const events = [];
+      let t = 0.6;
+      let handBase = 1;
+
+      for (const bar of bars) {
+        for (let i = 0; i < bar.length; i++) {
+          const item = bar[i];
+          if (item !== null) {
+            const rawNotes = Array.isArray(item[0])
+              ? item.map(([s, f]) => ({ string: s, fret: f }))
+              : [{ string: item[0], fret: item[1] }];
+            const fretted = rawNotes.filter((x) => x.fret > 0).map((x) => x.fret);
+            if (fretted.length) {
+              const maxF = Math.max(...fretted);
+              handBase = maxF <= 4 ? 1 : Math.min(...fretted);
+            }
+            const isFinalChord = Array.isArray(item[0]) && i === 0 && bar[4] === null;
+            events.push({
+              time: t,
+              dur: isFinalChord ? beat * 3.8 : (Array.isArray(item[0]) ? beat * 1.9 : eighth * 1.35),
+              vel: Array.isArray(item[0]) ? 0.92 : (i % 4 === 0 ? 0.88 : 0.72),
+              handBase,
+              notes: assignFingersToNotes(rawNotes, handBase)
+            });
+          }
+          t += eighth;
+        }
+      }
+
+      song = {
+        title: 'Demo · Klasik Arpej',
+        bpm,
+        beatsPerBar: 4,
+        duration: t + 1.2,
+        events
+      };
+      $('songTag').textContent = song.title;
+      resetTransport();
+    }
+
+    function resetTransport() {
+      stopPlayback();
+      currentTime = 0;
+      nextTriggerIdx = 0;
+      loopA = null;
+      loopB = null;
+      $('loopABtn').classList.remove('loop'); $('loopABtn').textContent = 'A';
+      $('loopBBtn').classList.remove('loop'); $('loopBBtn').textContent = 'B';
+      $('loopClearBtn').style.display = 'none';
+      $('seekBar').max = song.duration.toFixed(2);
+      $('seekBar').value = '0';
+      if (hasRefAudio) $('refAudio').currentTime = 0;
+      updateTimeLabel();
+    }
+
+    function syncTriggerPointer() {
+      nextTriggerIdx = song.events.findIndex((ev) => ev.time >= currentTime - 0.01);
+      if (nextTriggerIdx === -1) nextTriggerIdx = song.events.length;
+    }
+
+    function seekTo(sec) {
+      currentTime = Math.max(0, Math.min(song.duration, sec));
+      $('seekBar').value = currentTime.toFixed(2);
+      syncTriggerPointer();
+      if (hasRefAudio) {
+        const audio = $('refAudio');
+        if (Math.abs(audio.currentTime - currentTime) > 0.05) {
+          audio.currentTime = Math.min(audio.duration || currentTime, currentTime);
+        }
+      }
+      updateTimeLabel();
+    }
+
+    function startPlayback() {
+      ensureAudio();
+      if (currentTime >= song.duration - 0.1) seekTo(0);
+      syncTriggerPointer();
+      isPlaying = true;
+      lastFrameTs = performance.now();
+      $('playBtn').textContent = '⏸ Duraklat';
+      $('playBtn').classList.add('playing');
+      if (hasRefAudio) {
+        const a = $('refAudio');
+        a.preservesPitch = true;
+        a.playbackRate = playbackRate;
+        a.currentTime = Math.min(a.duration || currentTime, currentTime);
+        a.play().catch(() => {});
+      }
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      $('playBtn').textContent = '▶ Oynat';
+      $('playBtn').classList.remove('playing');
+      if (hasRefAudio) $('refAudio').pause();
+    }
+
+    function updateTimeLabel() {
+      $('timeTxt').textContent = `${fmtTime(currentTime)} / ${fmtTime(song.duration)}`;
+    }
+
+    // ---------- DOSYA YÜKLEME ----------
+    $('songFile').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const obj = JSON.parse(await file.text());
+          const evs = (obj.events || []).map((ev) => {
+            const notes = (ev.notes || []).map((n) => ({
+              string: Number(n.string),
+              fret: Number(n.fret),
+              finger: Number(n.finger || 0)
+            }));
+            const handBase = ev.handBase || 1;
+            const withFingers = notes.some((n) => n.fret > 0 && !n.finger)
+              ? assignFingersToNotes(notes, handBase)
+              : notes;
+            return {
+              time: Number(ev.time ?? ev.timeSec ?? 0),
+              dur: Math.max(0.18, Number(ev.dur ?? ev.durationSec ?? 0.35)),
+              vel: Number(ev.vel || 0.85),
+              handBase,
+              notes: withFingers
+            };
+          }).sort((a, b) => a.time - b.time);
+
+          if (!evs.length) throw new Error('JSON içinde nota adımı yok.');
+          parsedMidi = null;
+          $('midiOpts').classList.remove('show');
+          song = {
+            title: obj.title || file.name.replace(/\.json$/i, ''),
+            bpm: Number(obj.bpm || 100),
+            beatsPerBar: Number(obj.beatsPerBar || 4),
+            duration: evs[evs.length - 1].time + evs[evs.length - 1].dur + 1.5,
+            events: evs
+          };
+          $('songTag').textContent = song.title;
+          resetTransport();
+          showMsg(`"${song.title}" yüklendi (${evs.length} adım).`, 'ok');
+        } else {
+          const buf = await file.arrayBuffer();
+          parsedMidi = parseMidi(buf);
+          const sel = $('trackSelect');
+          sel.innerHTML = parsedMidi.tracks
+            .map((t, i) => `<option value="${i}">${t.name} (${t.notes.length} nota)</option>`)
+            .join('');
+          // İlk davul olmayan ve en zengin kanalı varsayılan seç
+          let bestIdx = 0;
+          let bestScore = -1;
+          parsedMidi.tracks.forEach((t, i) => {
+            if (t.hasDrum) return;
+            const lowName = t.name.toLowerCase();
+            const bonus = (lowName.includes('guitar') || lowName.includes('gitar') || lowName.includes('lead') || lowName.includes('melody')) ? 5000 : 0;
+            const sc = t.notes.length + bonus;
+            if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+          });
+          sel.value = String(bestIdx);
+          $('midiOpts').classList.add('show');
+          octaveShift = 0;
+          applyMidiTrack(bestIdx, 0);
+        }
+      } catch (err) {
+        showMsg('Dosya okunamadı: ' + (err.message || err), 'err');
+      }
+      e.target.value = '';
+    };
+
+    $('trackSelect').onchange = (e) => applyMidiTrack(parseInt(e.target.value, 10), octaveShift);
+    $('octDownBtn').onclick = () => { if (parsedMidi) applyMidiTrack(selectedTrackIdx, Math.max(-24, octaveShift - 12)); };
+    $('octUpBtn').onclick = () => { if (parsedMidi) applyMidiTrack(selectedTrackIdx, Math.min(24, octaveShift + 12)); };
+
+    $('audioFile').onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (refAudioUrl) URL.revokeObjectURL(refAudioUrl);
+      refAudioUrl = URL.createObjectURL(file);
+      const a = $('refAudio');
+      a.src = refAudioUrl;
+      hasRefAudio = true;
+      $('clearAudioBtn').style.display = 'inline-flex';
+      showMsg(`Orijinal ses eklendi: ${file.name}. Tab ile senkron çalacak.`, 'ok');
+      e.target.value = '';
+    };
+
+    $('clearAudioBtn').onclick = () => {
+      const a = $('refAudio');
+      a.pause();
+      a.removeAttribute('src');
+      a.load();
+      if (refAudioUrl) { URL.revokeObjectURL(refAudioUrl); refAudioUrl = null; }
+      hasRefAudio = false;
+      $('clearAudioBtn').style.display = 'none';
+    };
+
+    // Kontroller
+    $('playBtn').onclick = () => isPlaying ? stopPlayback() : startPlayback();
+    $('restartBtn').onclick = () => seekTo(0);
+    $('muteBtn').onclick = () => {
+      muted = !muted;
+      $('muteBtn').textContent = muted ? '🔇' : '🔊';
+      if (hasRefAudio) $('refAudio').muted = muted;
+    };
+    $('seekBar').oninput = (e) => seekTo(parseFloat(e.target.value));
+    $('demoBtn').onclick = () => { loadDemoSong(); showMsg('Demo arpej yüklendi.', 'ok'); };
+    $('flipBtn').onclick = () => {
+      nutOnRight = !nutOnRight;
+      $('flipBtn').textContent = nutOnRight ? '1.Perde: Sağ' : '1.Perde: Sol';
+      fingerAnim.forEach((f) => { f.initialized = false; });
+    };
 
     document.querySelectorAll('[data-rate]').forEach((btn) => {
       btn.onclick = () => {
-        applyPlaybackRate(parseFloat(btn.dataset.rate));
+        playbackRate = parseFloat(btn.dataset.rate);
+        if (hasRefAudio) {
+          $('refAudio').preservesPitch = true;
+          $('refAudio').playbackRate = playbackRate;
+        }
         document.querySelectorAll('[data-rate]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
       };
     });
 
-    function clearLoop() {
-      loopA = null; loopB = null;
-      $('loopABtn').textContent = 'A: Ayarla'; $('loopABtn').classList.remove('loop');
-      $('loopBBtn').textContent = 'B: Ayarla'; $('loopBBtn').classList.remove('loop');
-      $('clearLoopBtn').classList.add('hidden');
-    }
     $('loopABtn').onclick = () => {
-      loopA = player.currentTime;
-      $('loopABtn').textContent = `A: ${loopA.toFixed(1)}s`;
+      loopA = currentTime;
+      $('loopABtn').textContent = `A:${loopA.toFixed(1)}`;
       $('loopABtn').classList.add('loop');
-      $('clearLoopBtn').classList.remove('hidden');
+      $('loopClearBtn').style.display = 'inline-flex';
     };
     $('loopBBtn').onclick = () => {
-      loopB = player.currentTime;
-      $('loopBBtn').textContent = `B: ${loopB.toFixed(1)}s`;
+      loopB = currentTime;
+      $('loopBBtn').textContent = `B:${loopB.toFixed(1)}`;
       $('loopBBtn').classList.add('loop');
-      $('clearLoopBtn').classList.remove('hidden');
+      $('loopClearBtn').style.display = 'inline-flex';
     };
-    $('clearLoopBtn').onclick = clearLoop;
-
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = () => reject(new Error('Video dosyası okunamadı.'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function extractJson(raw) {
-      const cleaned = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
-      const start = cleaned.indexOf('{');
-      const end = cleaned.lastIndexOf('}');
-      if (start === -1 || end === -1) throw new Error('Model geçerli JSON döndürmedi.');
-      return JSON.parse(cleaned.slice(start, end + 1));
-    }
-
-    analyzeBtn.onclick = async () => {
-      const key = apiKeyInput.value.trim();
-      if (!key) return showStatus('Önce API anahtarını gir.', 'error');
-      if (!currentFile) return showStatus('Önce bir video seç.', 'error');
-
-      localStorage.setItem('tablens_api_key', key);
-      analyzeBtn.disabled = true;
-
-      try {
-        const sizeMB = currentFile.size / (1024 * 1024);
-        if (sizeMB > 15) {
-          throw new Error(`Video boyutu (${sizeMB.toFixed(1)} MB) çok büyük. Lütfen 15 MB altı (kısa/kırpılmış) bir klip yükle.`);
-        }
-
-        if (!activeRoute) {
-          showStatus('Çalışan API bağlantısı aranıyor...', 'info');
-          const setup = await discoverWorkingSetup(key);
-          if (!setup.ok) throw new Error(setup.error);
-        }
-
-        showStatus('Video analiz için hazırlanıyor...', 'info');
-        let b64 = await fileToBase64(currentFile);
-        const videoPart = { inlineData: { mimeType: currentFile.type || 'video/mp4', data: b64 } };
-        b64 = null;
-
-        const prompt = `Sen uzman bir gitar transkripsiyon mühendisisin. Bu videoyu hem GÖRSEL (ekrandaki yazılı tab rakamlarını okuyarak) hem de İŞİTSEL (çalınan gitarın zamanlamasını dinleyerek) analiz et.
-KESİN KURALLAR:
-1. Videoda gitar çalınmıyorsa veya ekrandaki tab okunamıyorsa ASLA nota uydurma. "hasGuitarContent": false döndür ve "errorMessage" içine sebebi yaz.
-2. En üst tab çizgisi 1. tel (ince e), en alt tab çizgisi 6. tel (kalın E).
-3. Sadece şu JSON şemasında yanıt ver:
-{"hasGuitarContent":true,"bpm":100,"tuning":"Standard (E A D G B e)","events":[{"timeSec":0.45,"durationSec":0.5,"notes":[{"string":6,"fret":0,"tech":""}]}]}`;
-
-        showStatus(`${modelSelect.value} tab rakamlarını ve ritmi çıkarıyor...`, 'info');
-
-        const res = await fetch(buildEndpoint(activeRoute, modelSelect.value, key), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [videoPart, { text: prompt }] }],
-            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-          })
-        });
-
-        if (!res.ok) {
-          activeRoute = '';
-          localStorage.removeItem('tablens_route');
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(translateGoogleError(res.status, errBody.error?.message));
-        }
-
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) throw new Error('Model boş yanıt döndürdü.');
-
-        const parsed = extractJson(text);
-        if (!parsed.hasGuitarContent || !Array.isArray(parsed.events) || !parsed.events.length) {
-          throw new Error(parsed.errorMessage || 'Videoda okunabilir gitar tabı bulunamadı.');
-        }
-
-        parsed.events.sort((a, b) => Number(a.timeSec) - Number(b.timeSec));
-        analysis = parsed;
-        lastActiveIdx = -99;
-        lastTrackedTime = -1;
-        renderResults();
-        hideStatus();
-      } catch (err) {
-        showStatus(err.message || 'Analiz başarısız oldu.', 'error');
-      } finally {
-        analyzeBtn.disabled = false;
-      }
+    $('loopClearBtn').onclick = () => {
+      loopA = null; loopB = null;
+      $('loopABtn').textContent = 'A'; $('loopABtn').classList.remove('loop');
+      $('loopBBtn').textContent = 'B'; $('loopBBtn').classList.remove('loop');
+      $('loopClearBtn').style.display = 'none';
     };
 
-    const STRINGS = [
-      { n: 1, l: 'e', h: 1 }, { n: 2, l: 'B', h: 1.5 }, { n: 3, l: 'G', h: 2 },
-      { n: 4, l: 'D', h: 2.5 }, { n: 5, l: 'A', h: 3 }, { n: 6, l: 'E', h: 3.5 }
-    ];
-    const MARKS = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21]);
+    // ---------- CANVAS BOYUTLANDIRMA ----------
+    const fretCanvas = $('fretCanvas');
+    const tabCanvas = $('tabCanvas');
+    const fctx = fretCanvas.getContext('2d');
+    const tctx = tabCanvas.getContext('2d');
+    let FW = 360, FH = 270, TW = 360, TH = 205;
 
-    function renderFretboard(activeEv, nextEv) {
-      let html = '<div class="f-row"><div class="s-lbl"></div>';
-      for (let f = 0; f <= 22; f++) {
-        html += `<div class="f-hdr ${MARKS.has(f) ? 'mark' : ''}">${f === 0 ? 'Boş' : f}</div>`;
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const fr = fretCanvas.getBoundingClientRect();
+      FW = Math.max(200, fr.width); FH = Math.max(200, fr.height);
+      fretCanvas.width = Math.round(FW * dpr);
+      fretCanvas.height = Math.round(FH * dpr);
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const tr = tabCanvas.getBoundingClientRect();
+      TW = Math.max(200, tr.width); TH = Math.max(150, tr.height);
+      tabCanvas.width = Math.round(TW * dpr);
+      tabCanvas.height = Math.round(TH * dpr);
+      tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvases);
+    resizeCanvases();
+
+    // Alt tab şeridini parmakla kaydırarak ileri/geri sarma
+    let draggingTab = false;
+    let dragStartX = 0;
+    let dragStartTime = 0;
+    const pxPerSec = 135;
+
+    tabCanvas.addEventListener('pointerdown', (e) => {
+      draggingTab = true;
+      dragStartX = e.clientX;
+      dragStartTime = currentTime;
+      tabCanvas.setPointerCapture(e.pointerId);
+    });
+    tabCanvas.addEventListener('pointermove', (e) => {
+      if (!draggingTab) return;
+      const dx = e.clientX - dragStartX;
+      seekTo(dragStartTime - dx / pxPerSec);
+    });
+    tabCanvas.addEventListener('pointerup', () => { draggingTab = false; });
+    tabCanvas.addEventListener('pointercancel', () => { draggingTab = false; });
+
+    // Aktif & sıradaki olayı bul
+    function getActiveState(t) {
+      let active = null;
+      let next = null;
+      const evs = song.events;
+      for (let i = 0; i < evs.length; i++) {
+        const ev = evs[i];
+        const end = ev.time + Math.max(0.22, Math.min(ev.dur, 0.55));
+        if (t >= ev.time - 0.02 && t <= end) {
+          active = ev;
+          next = evs[i + 1] || null;
+        } else if (ev.time > t && !next) {
+          next = ev;
+          break;
+        }
       }
-      html += '</div>';
+      return { active, next };
+    }
+
+    // ---------- ÜST SAHNE: ŞEFFAF EL + KLAVYE ÇİZİMİ ----------
+    function drawFretboardScene(activeEv, nextEv, nowMs) {
+      const ctx = fctx;
+      ctx.clearRect(0, 0, FW, FH);
+
+      // Arka plan stüdyo ışığı
+      const bg = ctx.createLinearGradient(0, 0, 0, FH);
+      bg.addColorStop(0, '#090D16');
+      bg.addColorStop(0.55, '#070A11');
+      bg.addColorStop(1, '#04060A');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, FW, FH);
+
+      // Yumuşak hedef el pozisyonu
+      const targetAnchor = activeEv?.handBase || nextEv?.handBase || animHandAnchor || 1;
+      animHandAnchor += (targetAnchor - animHandAnchor) * 0.14;
+
+      const visibleFrets = 5;
+      const startFret = Math.max(1, Math.round(animHandAnchor - (animHandAnchor <= 1.6 ? 0 : 0.4)));
+      const neckTop = FH * 0.17;
+      const neckBottom = FH * 0.61;
+      const neckH = neckBottom - neckTop;
+      const leftEdge = nutOnRight ? FW * 0.04 : FW * 0.11;
+      const rightEdge = nutOnRight ? FW * 0.89 : FW * 0.96;
+      const boardW = rightEdge - leftEdge;
+      const fretW = boardW / visibleFrets;
+
+      const stringY = (sNum) => {
+        const pad = neckH * 0.11;
+        return neckTop + pad + ((sNum - 1) / 5) * (neckH - pad * 2);
+      };
+
+      const fretCenterX = (fret) => {
+        const rel = fret - startFret + 0.55;
+        return nutOnRight ? (rightEdge - rel * fretW) : (leftEdge + rel * fretW);
+      };
+
+      // Sap gövdesi
+      const wood = ctx.createLinearGradient(0, neckTop, 0, neckBottom);
+      wood.addColorStop(0, '#121826');
+      wood.addColorStop(0.5, '#1B2333');
+      wood.addColorStop(1, '#0E1420');
+      ctx.fillStyle = wood;
+      ctx.fillRect(leftEdge, neckTop, boardW, neckH);
+
+      // Eşik kenarı / headstock uzantısı
+      if (startFret === 1) {
+        ctx.fillStyle = '#090C13';
+        if (nutOnRight) ctx.fillRect(rightEdge, neckTop, FW - rightEdge, neckH);
+        else ctx.fillRect(0, neckTop, leftEdge, neckH);
+      }
+
+      // Perde demirleri & inci noktalar
+      for (let k = 0; k <= visibleFrets; k++) {
+        const fx = nutOnRight ? (rightEdge - k * fretW) : (leftEdge + k * fretW);
+        const isNut = (startFret === 1 && k === 0);
+        ctx.strokeStyle = isNut ? '#E2E8F0' : 'rgba(148, 163, 184, 0.34)';
+        ctx.lineWidth = isNut ? 5.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(fx, neckTop);
+        ctx.lineTo(fx, neckBottom);
+        ctx.stroke();
+
+        if (k < visibleFrets) {
+          const fNum = startFret + k;
+          const cx = fretCenterX(fNum);
+          // Küçük perde numarası
+          ctx.fillStyle = MARKERS.has(fNum) ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.45)';
+          ctx.font = '700 10px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(fNum), cx, neckTop - 8);
+
+          if (MARKERS.has(fNum)) {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+            if (fNum === 12) {
+              ctx.beginPath();
+              ctx.arc(cx, neckTop + neckH * 0.33, 5, 0, Math.PI * 2);
+              ctx.arc(cx, neckTop + neckH * 0.67, 5, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.arc(cx, (neckTop + neckBottom) / 2, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // Sap alt/üst kenar çizgisi
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, neckTop); ctx.lineTo(FW, neckTop);
+      ctx.moveTo(0, neckBottom); ctx.lineTo(FW, neckBottom);
+      ctx.stroke();
+
+      // Teller (arka katman — parmak altı)
+      for (let i = 0; i < 6; i++) {
+        const s = STRINGS[i];
+        const y = stringY(s.num);
+        const vib = stringVib[i];
+        const g = stringGlow[i];
+        ctx.save();
+        ctx.strokeStyle = g > 0.08 ? s.color : 'rgba(180, 196, 218, 0.36)';
+        ctx.globalAlpha = g > 0.08 ? (0.45 + g * 0.55) : 1;
+        ctx.lineWidth = s.thick + g * 0.9;
+        if (g > 0.1) {
+          ctx.shadowColor = s.color;
+          ctx.shadowBlur = 12 * g;
+        }
+        ctx.beginPath();
+        if (vib > 0.03) {
+          const amp = vib * 3.4 * Math.sin(nowMs * 0.085 + i * 1.4);
+          ctx.moveTo(0, y);
+          ctx.quadraticCurveTo(FW * 0.5, y + amp, FW, y);
+        } else {
+          ctx.moveTo(0, y);
+          ctx.lineTo(FW, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Boş tel ışıldama noktası (0)
+        if (openPulse[i] > 0.05) {
+          const ox = nutOnRight ? (rightEdge + 12) : (leftEdge - 12);
+          ctx.save();
+          ctx.fillStyle = s.color;
+          ctx.shadowColor = s.color;
+          ctx.shadowBlur = 14 * openPulse[i];
+          ctx.globalAlpha = openPulse[i];
+          ctx.beginPath();
+          ctx.arc(ox, y, 5.5 + openPulse[i] * 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Parmak hedeflerini hesapla
+      const activeByFinger = new Map();
+      if (activeEv) {
+        for (const n of activeEv.notes) {
+          if (n.fret > 0 && n.finger >= 1 && n.finger <= 4) {
+            activeByFinger.set(n.finger, n);
+          }
+        }
+      }
+
+      const restYRatio = [0.22, 0.16, 0.19, 0.34]; // 1,2,3,4 doğal parmak boyu
+      const fingerCoords = [];
+
+      for (let f = 1; f <= 4; f++) {
+        const anim = fingerAnim[f - 1];
+        const actNote = activeByFinger.get(f);
+        const homeFret = startFret + (f - 1);
+        const targetX = actNote ? fretCenterX(actNote.fret) : fretCenterX(homeFret);
+        const targetY = actNote ? stringY(actNote.string) : (neckTop + neckH * restYRatio[f - 1]);
+
+        if (!anim.initialized) {
+          anim.x = targetX; anim.y = targetY; anim.initialized = true;
+        } else {
+          anim.x += (targetX - anim.x) * (actNote ? 0.36 : 0.16);
+          anim.y += (targetY - anim.y) * (actNote ? 0.36 : 0.16);
+        }
+
+        if (actNote) {
+          anim.glow = Math.min(1, anim.glow + 0.45);
+          anim.press = Math.min(1, anim.press + 0.4);
+          anim.color = stringByNum(actNote.string).color;
+        } else {
+          anim.glow *= 0.86;
+          anim.press *= 0.84;
+        }
+
+        const knuckleX = fretCenterX(startFret + (f - 1)) * 0.92 + (nutOnRight ? -10 : 10) * 0.08;
+        const knuckleY = neckBottom + FH * 0.11;
+        fingerCoords.push({ f, anim, actNote, knuckleX, knuckleY });
+      }
+
+      // Başparmak silueti (sapın arkasında)
+      const palmMidX = (fingerCoords[1].knuckleX + fingerCoords[2].knuckleX) * 0.5;
+      ctx.save();
+      const thumbX = palmMidX + (nutOnRight ? 18 : -18);
+      const tGrad = ctx.createRadialGradient(thumbX, neckTop - 4, 2, thumbX, neckTop + 10, 26);
+      tGrad.addColorStop(0, 'rgba(148,163,184,0.34)');
+      tGrad.addColorStop(1, 'rgba(30,41,59,0)');
+      ctx.fillStyle = tGrad;
+      ctx.beginPath();
+      ctx.ellipse(thumbX, neckTop + 4, 15, 22, nutOnRight ? 0.25 : -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Şeffaf avuç içi (alt bölümde)
+      ctx.save();
+      const pGrad = ctx.createRadialGradient(palmMidX, neckBottom + FH * 0.14, 10, palmMidX, neckBottom + FH * 0.25, FW * 0.26);
+      pGrad.addColorStop(0, 'rgba(155, 178, 208, 0.32)');
+      pGrad.addColorStop(0.55, 'rgba(72, 92, 122, 0.20)');
+      pGrad.addColorStop(1, 'rgba(15, 23, 42, 0.04)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.moveTo(fingerCoords[0].knuckleX + (nutOnRight ? 26 : -26), neckBottom + FH * 0.13);
+      ctx.quadraticCurveTo(palmMidX, neckBottom + FH * 0.05, fingerCoords[3].knuckleX + (nutOnRight ? -24 : 24), neckBottom + FH * 0.16);
+      ctx.quadraticCurveTo(fingerCoords[3].knuckleX + (nutOnRight ? -22 : 22), FH + 10, palmMidX + (nutOnRight ? 10 : -10), FH + 10);
+      ctx.lineTo(fingerCoords[0].knuckleX + (nutOnRight ? 34 : -34), FH + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Parmakları çiz: önce pasif, üstte aktif neon parmaklar
+      const drawOrder = [...fingerCoords].sort((a, b) => a.anim.glow - b.anim.glow);
+      for (const { f, anim, knuckleX, knuckleY } of drawOrder) {
+        const fw = Math.min(34, Math.max(22, fretW * 0.44));
+        const g = anim.glow;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // Dış ışık (aktifken parmak komple parlar)
+        if (g > 0.08) {
+          ctx.shadowColor = anim.color;
+          ctx.shadowBlur = 24 * g;
+          ctx.strokeStyle = hexToRgba(anim.color, 0.22 + 0.56 * g);
+          ctx.lineWidth = fw + 3;
+          ctx.beginPath();
+          ctx.moveTo(knuckleX, knuckleY + 18);
+          ctx.quadraticCurveTo((knuckleX + anim.x) * 0.5, (knuckleY + anim.y) * 0.5 + 8, anim.x, anim.y);
+          ctx.stroke();
+        }
+
+        // Buzlu şeffaf parmak gövdesi
+        const fGrad = ctx.createLinearGradient(anim.x, anim.y, knuckleX, knuckleY + 20);
+        if (g > 0.08) {
+          fGrad.addColorStop(0, hexToRgba(anim.color, 0.88 * g + 0.12));
+          fGrad.addColorStop(0.55, hexToRgba(anim.color, 0.48 * g + 0.18));
+          fGrad.addColorStop(1, 'rgba(65, 82, 108, 0.22)');
+        } else {
+          fGrad.addColorStop(0, 'rgba(176, 194, 218, 0.42)');
+          fGrad.addColorStop(0.55, 'rgba(105, 124, 150, 0.28)');
+          fGrad.addColorStop(1, 'rgba(40, 52, 72, 0.12)');
+        }
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = fGrad;
+        ctx.lineWidth = fw;
+        ctx.beginPath();
+        ctx.moveTo(knuckleX, knuckleY + 22);
+        ctx.quadraticCurveTo((knuckleX + anim.x) * 0.5, (knuckleY + anim.y) * 0.5 + 6, anim.x, anim.y);
+        ctx.stroke();
+
+        // İnce kenar kontürü
+        ctx.strokeStyle = g > 0.1 ? hexToRgba(anim.color, 0.85) : 'rgba(226, 232, 240, 0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(knuckleX - fw * 0.45, knuckleY + 6);
+        ctx.quadraticCurveTo((knuckleX + anim.x) * 0.5 - fw * 0.45, (knuckleY + anim.y) * 0.5, anim.x - fw * 0.42, anim.y);
+        ctx.stroke();
+
+        // Basış noktasında parlak halka
+        if (g > 0.1) {
+          ctx.fillStyle = anim.color;
+          ctx.shadowColor = anim.color;
+          ctx.shadowBlur = 16 * g;
+          ctx.beginPath();
+          ctx.arc(anim.x, anim.y, 6 + 3 * g, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Parmak numara rozeti (1, 2, 3, 4) — videodaki gibi parmak ucunun üstünde
+        const badgeY = Math.max(15, anim.y - fw * 0.78);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = g > 0.25 ? anim.color : 'rgba(10, 14, 24, 0.82)';
+        ctx.strokeStyle = g > 0.25 ? '#FFFFFF' : 'rgba(203, 213, 225, 0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(anim.x, badgeY, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = g > 0.25 ? '#051014' : '#E2E8F0';
+        ctx.font = '800 10.5px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(f), anim.x, badgeY + 0.5);
+        ctx.restore();
+      }
+
+      // Köşe bilgi etiketi
+      ctx.fillStyle = 'rgba(148,163,184,0.62)';
+      ctx.font = '700 10px -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`POZİSYON: ${startFret}. PERDE · ${song.bpm} BPM`, 10, FH - 18);
+
+      // Titreşim & ışık sönümü
+      for (let i = 0; i < 6; i++) {
+        stringVib[i] *= 0.88;
+        stringGlow[i] *= 0.90;
+        openPulse[i] *= 0.88;
+      }
+    }
+
+    // ---------- ALT SAHNE: AKICI KAYAN 6 TELLİ TAB + YEŞİL PLAYHEAD ----------
+    function drawTabScene(t) {
+      const ctx = tctx;
+      ctx.clearRect(0, 0, TW, TH);
+
+      ctx.fillStyle = '#070A11';
+      ctx.fillRect(0, 0, TW, TH);
+
+      const topPad = 30;
+      const botPad = 18;
+      const gutterW = 34;
+      const playheadX = Math.max(gutterW + 46, TW * 0.23);
+      const lineY = (sNum) => topPad + ((sNum - 1) / 5) * (TH - topPad - botPad);
+
+      // Yatay 6 tab çizgisi
+      for (let i = 0; i < 6; i++) {
+        const s = STRINGS[i];
+        const y = lineY(s.num);
+        ctx.strokeStyle = stringGlow[i] > 0.15 ? hexToRgba(s.color, 0.42 + stringGlow[i] * 0.35) : 'rgba(148,163,184,0.23)';
+        ctx.lineWidth = stringGlow[i] > 0.15 ? 1.8 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(gutterW, y);
+        ctx.lineTo(TW, y);
+        ctx.stroke();
+      }
+
+      // Ölçü çizgileri ve numaraları
+      const beatDur = 60 / Math.max(30, song.bpm || 100);
+      const barDur = beatDur * (song.beatsPerBar || 4);
+      const firstVisTime = Math.max(0, t - (playheadX - gutterW) / pxPerSec);
+      const lastVisTime = t + (TW - playheadX) / pxPerSec;
+      const firstBar = Math.floor(firstVisTime / barDur);
+      const lastBar = Math.ceil(lastVisTime / barDur);
+
+      ctx.font = '700 10.5px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      for (let b = firstBar; b <= lastBar; b++) {
+        if (b < 0) continue;
+        const bt = b * barDur;
+        const bx = playheadX + (bt - t) * pxPerSec;
+        if (bx < gutterW || bx > TW + 2) continue;
+        ctx.strokeStyle = 'rgba(148,163,184,0.24)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(bx, lineY(1) - 4);
+        ctx.lineTo(bx, lineY(6) + 4);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148,163,184,0.68)';
+        ctx.fillText(String(b + 1), bx, lineY(1) - 8);
+      }
+
+      // Notalar (kayan sayılar)
+      const evs = song.events;
+      for (let i = 0; i < evs.length; i++) {
+        const ev = evs[i];
+        if (ev.time < firstVisTime - 0.5 || ev.time > lastVisTime + 0.5) continue;
+        const x = playheadX + (ev.time - t) * pxPerSec;
+        if (x < gutterW - 14 || x > TW + 20) continue;
+
+        const dt = t - ev.time;
+        const isHit = dt >= -0.045 && dt <= Math.max(0.2, Math.min(ev.dur, 0.42));
+        const isPast = dt > 0.42;
+
+        for (const n of ev.notes) {
+          const s = stringByNum(n.string);
+          const y = lineY(n.string);
+          const txt = String(n.fret);
+          const boxW = txt.length > 1 ? 24 : 18;
+
+          ctx.save();
+          // Çizgiyi sayı arkasında kesen koyu zemin
+          ctx.fillStyle = '#070A11';
+          ctx.fillRect(x - boxW / 2, y - 10, boxW, 20);
+
+          if (isHit) {
+            ctx.shadowColor = s.color;
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = s.color;
+            ctx.font = '900 18.5px -apple-system, sans-serif';
+          } else if (isPast) {
+            ctx.fillStyle = hexToRgba(s.color, 0.42);
+            ctx.font = '700 15.5px -apple-system, sans-serif';
+          } else {
+            ctx.fillStyle = hexToRgba(s.color, 0.92);
+            ctx.font = '800 16.5px -apple-system, sans-serif';
+          }
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, x, y + 0.5);
+          ctx.restore();
+        }
+      }
+
+      // Parlayan dikey yeşil oynatma çizgisi (Playhead)
+      ctx.save();
+      ctx.strokeStyle = '#4ADE80';
+      ctx.shadowColor = '#22E58B';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(playheadX, lineY(1) - 12);
+      ctx.lineTo(playheadX, lineY(6) + 12);
+      ctx.stroke();
+      ctx.restore();
+
+      // A-B döngü çizgileri
+      if (loopA !== null) {
+        const ax = playheadX + (loopA - t) * pxPerSec;
+        if (ax >= gutterW && ax <= TW) {
+          ctx.strokeStyle = '#A855F7'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(ax, 18); ctx.lineTo(ax, TH - 8); ctx.stroke();
+        }
+      }
+      if (loopB !== null) {
+        const bx = playheadX + (loopB - t) * pxPerSec;
+        if (bx >= gutterW && bx <= TW) {
+          ctx.strokeStyle = '#A855F7'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(bx, 18); ctx.lineTo(bx, TH - 8); ctx.stroke();
+        }
+      }
+
+      // Sol sabit tel adları şeridi (e B G D A E)
+      ctx.fillStyle = 'rgba(7, 10, 17, 0.96)';
+      ctx.fillRect(0, 0, gutterW, TH);
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(gutterW, 0); ctx.lineTo(gutterW, TH); ctx.stroke();
 
       for (const s of STRINGS) {
-        html += `<div class="f-row"><div class="s-lbl">${s.l}</div>`;
-        for (let f = 0; f <= 22; f++) {
-          const isAct = activeEv?.notes?.some((x) => Number(x.string) === s.n && Number(x.fret) === f);
-          const isNxt = nextEv?.notes?.some((x) => Number(x.string) === s.n && Number(x.fret) === f);
-          let dot = '';
-          if (isAct) dot = `<div class="dot active" id="activeDot">${f}</div>`;
-          else if (isNxt) dot = `<div class="dot next">${f}</div>`;
-          html += `<div class="cell ${f === 0 ? 'nut' : ''}"><div class="wire" style="height:${s.h}px"></div>${dot}</div>`;
-        }
-        html += '</div>';
-      }
-      $('fretboard').innerHTML = html;
-
-      const activeDot = $('activeDot');
-      if (activeDot) {
-        activeDot.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        ctx.fillStyle = s.color;
+        ctx.font = '900 13.5px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.name, gutterW / 2, lineY(s.num) + 0.5);
       }
     }
 
-    function renderResults() {
-      $('resultCard').classList.remove('hidden');
-      $('metaBpm').textContent = `Tempo: ${analysis.bpm || '-'} BPM`;
-      $('metaTuning').textContent = `Akort: ${analysis.tuning || 'Standard'}`;
-      $('metaCount').textContent = `${analysis.events.length} Adım`;
-      renderFretboard(null, analysis.events[0] || null);
-
-      $('stepsList').innerHTML = analysis.events.map((ev, i) => {
-        const txt = (ev.notes || [])
-          .map((n) => `${n.string}T:${n.fret}${n.tech ? n.tech : ''}`)
-          .join(' ');
-        return `<div class="step-pill" data-idx="${i}"><b>${txt}</b>${Number(ev.timeSec).toFixed(2)}s</div>`;
-      }).join('');
-
-      document.querySelectorAll('.step-pill').forEach((el) => {
-        el.onclick = () => {
-          const idx = parseInt(el.dataset.idx, 10);
-          player.currentTime = Number(analysis.events[idx].timeSec);
-          player.play();
-        };
-      });
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const n = parseInt(clean, 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return `rgba(${r},${g},${b},${alpha})`;
     }
 
-    function syncLoop() {
-      if (player.src) {
-        const t = player.currentTime;
-        if (!player.paused && loopA !== null && loopB !== null && loopB > loopA && t >= loopB) {
-          player.currentTime = loopA;
+    // ---------- ANA 60 FPS DÖNGÜSÜ ----------
+    function loop(nowMs) {
+      if (isPlaying) {
+        if (hasRefAudio && !$('refAudio').paused) {
+          currentTime = $('refAudio').currentTime;
+        } else {
+          const dt = Math.min(0.08, (nowMs - lastFrameTs) / 1000);
+          currentTime += dt * playbackRate;
         }
-        if (analysis?.events?.length && Math.abs(t - lastTrackedTime) > 0.01) {
-          lastTrackedTime = t;
-          let actIdx = -1, nxtIdx = -1;
-          for (let i = 0; i < analysis.events.length; i++) {
-            const ev = analysis.events[i];
-            const start = Number(ev.timeSec);
-            const end = start + Math.max(Number(ev.durationSec) || 0.35, 0.3);
-            if (t >= start && t <= end) {
-              actIdx = i;
-              nxtIdx = i + 1 < analysis.events.length ? i + 1 : -1;
-              break;
-            }
-            if (start > t) {
-              nxtIdx = i;
-              break;
-            }
-          }
-          if (actIdx !== lastActiveIdx) {
-            lastActiveIdx = actIdx;
-            renderFretboard(analysis.events[actIdx] || null, analysis.events[nxtIdx] || null);
-            document.querySelectorAll('.step-pill').forEach((el, i) => {
-              el.classList.toggle('active', i === actIdx);
-              if (i === actIdx) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-            });
+        lastFrameTs = nowMs;
+
+        // A-B döngüsü kontrolü
+        if (loopA !== null && loopB !== null && loopB > loopA && currentTime >= loopB) {
+          seekTo(loopA);
+        } else if (currentTime >= song.duration) {
+          currentTime = song.duration;
+          stopPlayback();
+        }
+
+        // Olayları tetikle (ses + tel titreşimi)
+        while (nextTriggerIdx < song.events.length && song.events[nextTriggerIdx].time <= currentTime) {
+          const ev = song.events[nextTriggerIdx++];
+          if (currentTime - ev.time < 0.14) {
+            triggerEventVisualAndAudio(ev);
           }
         }
+
+        $('seekBar').value = currentTime.toFixed(2);
+        updateTimeLabel();
+      } else {
+        lastFrameTs = nowMs;
       }
-      requestAnimationFrame(syncLoop);
+
+      const { active, next } = getActiveState(currentTime);
+      drawFretboardScene(active, next, nowMs);
+      drawTabScene(currentTime);
+
+      requestAnimationFrame(loop);
     }
-    requestAnimationFrame(syncLoop);
+
+    loadDemoSong();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
