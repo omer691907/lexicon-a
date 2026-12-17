@@ -1306,29 +1306,56 @@
       return JSON.parse(cleaned.slice(s, e + 1));
     }
 
-    async function callGeminiParts(key, parts, temperature = 0.08) {
+        async function callGeminiParts(key, parts, temperature = 0.08) {
       if (!activeRoute) {
         const setup = await discoverWorkingSetup(key);
         if (!setup.ok) throw new Error(setup.error);
       }
-      const model = $('modelSelect').value;
-      const res = await fetch(buildEndpoint(activeRoute, model, key), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          generationConfig: { temperature, responseMimeType: 'application/json' }
-        })
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(translateGoogleError(res.status, err.error?.message));
+
+      const fallbackModels = [
+        $('modelSelect').value,
+        'gemini-3.7-flash',
+        'gemini-2.5-flash',
+        'gemini-3-flash-preview',
+        'gemini-3.5-pro',
+        'gemini-2.5-pro'
+      ].filter((m, i, arr) => m && arr.indexOf(m) === i);
+
+      let lastErr = '';
+      for (const model of fallbackModels) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const res = await fetch(buildEndpoint(activeRoute, model, key), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: { temperature, responseMimeType: 'application/json' }
+            })
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error('Yapay zeka boş yanıt döndürdü.');
+            $('modelSelect').value = model;
+            localStorage.setItem('tablens_model', model);
+            return extractJson(text);
+          }
+
+          const err = await res.json().catch(() => ({}));
+          lastErr = translateGoogleError(res.status, err.error?.message);
+
+          if (res.status === 503 || res.status === 429) {
+            await new Promise((r) => setTimeout(r, 1200));
+            continue;
+          }
+          if (res.status === 404) break;
+          throw new Error(lastErr);
+        }
       }
-      const data = await res.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error('Yapay zeka boş yanıt döndürdü.');
-      return extractJson(text);
+      throw new Error(lastErr || 'Tüm modeller şu an yoğun, biraz sonra tekrar dene.');
     }
+
 
     // ---------- MİDİ AYRIŞTIRICI ----------
     function parseMidi(buffer) {
